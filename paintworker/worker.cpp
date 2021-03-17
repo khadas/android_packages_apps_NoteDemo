@@ -204,15 +204,15 @@ void *Worker::InternalRoutine(void *arg) {
       continue;
     }
 
-    //bool exit = worker->exit_;
-
     ret = worker->Unlock();
     if (ret) {
       ALOGE("Failed to unlock %s thread %d", worker->name_.c_str(), ret);
       break;
     }
 
-    if (exit_){
+	bool exit = worker->exit_;
+	
+    if (exit){
       break;
     }
 

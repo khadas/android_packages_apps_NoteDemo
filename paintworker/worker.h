@@ -42,7 +42,6 @@
 #include <string>
 
 namespace android {
-static bool exit_ = false;
 
 class Worker {
  public:
@@ -89,7 +88,7 @@ class Worker {
   pthread_t thread_;
   pthread_mutex_t lock_;
   pthread_cond_t cond_;
-
+  bool exit_ = false;
   
   bool initialized_;
 };

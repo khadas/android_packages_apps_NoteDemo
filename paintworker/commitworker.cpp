@@ -216,7 +216,6 @@ void CommitWorker::init_draw_win_info(int x1, int y1, int x2, int y2)
 }
 
 void CommitWorker::Routine(){
-	if(!exit_){
   		int ret = Lock();
   		if (ret) {
     		ALOGE("Failed to lock worker, %d", ret);
@@ -272,9 +271,6 @@ void CommitWorker::Routine(){
     		}
     		return;
   		}
-	} else {
-		return;
-	}
 }
 
 
