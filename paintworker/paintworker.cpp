@@ -411,10 +411,11 @@ void PaintWorker::Routine() {
 						point.action = 2;
 						//pathVector.push_back(point);
 						pathList.push_back(point);
+						if (x != lastX || y != lastY)
+							commitWorker.Signal();
 					} 
 					lastX = x;
 					lastY = y;
-					commitWorker.Signal();
 				} else {
 					lastX = 0;
 					lastY = 0;
