@@ -11,14 +11,16 @@
 extern "C" {
 #endif
 
-extern JavaVM *g_wenote_jvm;
-extern jobject g_wenote_obj;
+    extern JavaVM *g_wenote_jvm;
+    extern jobject g_wenote_obj;
 
 #ifdef __cplusplus
 }
 #endif
 
-void sendEMREventToJava(int x, int y, int press, int mode, int action);
+void sendWritingDataToJava(int x, int y, int pressedValue, int penColor, 
+    int penWidth, int action, bool isEraserEnable, bool isStrokesEnable);
+void sendUpActionToJava();
 void forceUpdateJava();
 
 extern void setJavaUIMode(int isJava);

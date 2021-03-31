@@ -35,10 +35,16 @@
 
 #include <cutils/properties.h>
 #include "paintworker.h"
+#include "common.h"
 
 #include "fields.h"
 
 #include "android/log.h"
+#include <list>
+
+
+using namespace std;
+
 
 static const char *TAG = "NDK_WeNote";
 
@@ -49,7 +55,7 @@ static const char *TAG = "NDK_WeNote";
 #define NUM_STEPS 10 //越大，曲线越密，越逼近
 
 typedef struct {
-   float x, y;
+    float x, y;
 } Point;
 
 
@@ -61,7 +67,8 @@ static jobject g_wenote_obj = NULL;
 //static jclass m_class_wenoteview;
 static jobject m_obj_class_loader = NULL;
 static jmethodID m_method_find_class = NULL;
-jmethodID m_method_receiveemrevent;
+static jmethodID m_method_receive_writingdata;
+static jmethodID m_method_receive_upaciotn;
 static jmethodID m_method_forceupdatejava;
 
 static int m_pen_mode = -1;
@@ -69,6 +76,7 @@ static int m_pen_mode = -1;
 Point point[4];
 static PaintWorker *paintWorker;
 static CommitWorker *commitWorker;
+
 
 int on_down(float ex, float ey);
 int on_move(float ex, float ey);
@@ -85,43 +93,40 @@ using namespace std;
 class CvPoint
 {
 public:
-	float x;
-	float y;
-	CvPoint()
-	{
-		x = 0.0;
-		y = 0.0;
-	}
-	CvPoint(float a,float b)
-	{
-		x = a;
-		y = b;
-	}
+    float x;
+    float y;
+    CvPoint() {
+        x = 0.0;
+        y = 0.0;
+    }
+    CvPoint(float a,float b) {
+        x = a;
+        y = b;
+    }
 
 };
 
 extern "C" {
-JNIEXPORT jbyteArray JNICALL Java_com_intelgine_handwrite_HandWrite_getPixels
-(JNIEnv *env, jobject obj);
+    JNIEXPORT jbyteArray JNICALL Java_com_intelgine_handwrite_HandWrite_getPixels
+    (JNIEnv *env, jobject obj);
 };
 
 char* jstringTostring(JNIEnv* env, jstring jstr)
 {
-	char* rtn = NULL;
-	jclass clsstring = env->FindClass("java/lang/String");
-	jstring strencode = env->NewStringUTF("utf-8");
-	jmethodID mid = env->GetMethodID(clsstring, "getBytes", "(Ljava/lang/String;)[B");
-	jbyteArray barr= (jbyteArray)env->CallObjectMethod(jstr, mid, strencode);
-	jsize alen = env->GetArrayLength(barr);
-	jbyte* ba = env->GetByteArrayElements(barr, JNI_FALSE);
-	if (alen > 0)
-	{
-		rtn = (char*)malloc(alen + 1);
-		memcpy(rtn, ba, alen);
-		rtn[alen] = 0;
-	}
-	env->ReleaseByteArrayElements(barr, ba, 0);
-	return rtn;
+    char* rtn = NULL;
+    jclass clsstring = env->FindClass("java/lang/String");
+    jstring strencode = env->NewStringUTF("utf-8");
+    jmethodID mid = env->GetMethodID(clsstring, "getBytes", "(Ljava/lang/String;)[B");
+    jbyteArray barr= (jbyteArray)env->CallObjectMethod(jstr, mid, strencode);
+    jsize alen = env->GetArrayLength(barr);
+    jbyte* ba = env->GetByteArrayElements(barr, JNI_FALSE);
+    if (alen > 0) {
+        rtn = (char*)malloc(alen + 1);
+        memcpy(rtn, ba, alen);
+        rtn[alen] = 0;
+    }
+    env->ReleaseByteArrayElements(barr, ba, 0);
+    return rtn;
 }
 
 /*
@@ -133,56 +138,56 @@ char* jstringTostring(JNIEnv* env, jstring jstr)
  */
 JNIEXPORT jint JNICALL native_init(JNIEnv * env, jobject thiz, jobject jrect)
 {
-	LOGD("Flash test : +++++++++++++ native_init()");
-	//initFields(env);
-	//m_class_wenoteview = env->GetObjectClass(classview);
-	//m_method_receiveemrevent = env->GetStaticMethodID(m_class_wenoteview, "receiveEMREvent", "(III)V");
-	//m_flash_env = env;
+    LOGD("Flash test : +++++++++++++ native_init()");
+    //initFields(env);
+    //m_class_wenoteview = env->GetObjectClass(classview);
+    //m_method_receiveemrevent = env->GetStaticMethodID(m_class_wenoteview, "receiveEMREvent", "(III)V");
+    //m_flash_env = env;
 
-	jclass clazz;
-	jfieldID jfid;
-	clazz = env->GetObjectClass(jrect);
-	if (0 == clazz) {
-		LOGE("Flash test : +++++ native_init() GetObjectClass returned 0\n");
-		return JNI_ERR;
-	}
+    jclass clazz;
+    jfieldID jfid;
+    clazz = env->GetObjectClass(jrect);
+    if (0 == clazz) {
+        LOGE("Flash test : +++++ native_init() GetObjectClass returned 0\n");
+        return JNI_ERR;
+    }
 
-	int left = 0, top = 0, right = 0, bottom = 0; 
+    int left = 0, top = 0, right = 0, bottom = 0;
 
-	jfid = (env)->GetFieldID(clazz, "left", "I");
-	left = (int)env->GetIntField(jrect, jfid);
+    jfid = (env)->GetFieldID(clazz, "left", "I");
+    left = (int)env->GetIntField(jrect, jfid);
 
-	jfid = (env)->GetFieldID(clazz, "top", "I");
-	top = (int)env->GetIntField(jrect, jfid);
+    jfid = (env)->GetFieldID(clazz, "top", "I");
+    top = (int)env->GetIntField(jrect, jfid);
 
-	jfid = (env)->GetFieldID(clazz, "right", "I");
-	right = (int)env->GetIntField(jrect, jfid); 
+    jfid = (env)->GetFieldID(clazz, "right", "I");
+    right = (int)env->GetIntField(jrect, jfid);
 
-	jfid = (env)->GetFieldID(clazz, "bottom", "I");
-	bottom = (int)env->GetIntField(jrect, jfid);
+    jfid = (env)->GetFieldID(clazz, "bottom", "I");
+    bottom = (int)env->GetIntField(jrect, jfid);
 
-	LOGD("Flash test : +++++++++++++ native_init() read Rect(%d, %d, %d, %d)\n", left, top, right, bottom);
+    LOGD("Flash test : +++++++++++++ native_init() read Rect(%d, %d, %d, %d)\n", left, top, right, bottom);
 
-	initPainter(left, top, right, bottom);
+    initPainter(left, top, right, bottom);
 
-	//env->GetJavaVM(&g_wenote_jvm);
-	//不能直接赋值(g_obj = obj)
-	g_wenote_obj = env->NewGlobalRef(thiz);
-	return JNI_OK;
+    //env->GetJavaVM(&g_wenote_jvm);
+    //不能直接赋值(g_obj = obj)
+    g_wenote_obj = env->NewGlobalRef(thiz);
+    return JNI_OK;
 }
 
 /*
  * Copyright: Rockchip
  * Author: ZhuangChao
  * Function: native_clear
- * Description: Clear Screen with clearMode 
+ * Description: Clear Screen with clearMode
  * Input: The clearMode means use which mode to clear, it is 0 or 1.
  */
 JNIEXPORT jint JNICALL native_clear(JNIEnv * env, jobject thiz, jint clearMode)
 {
-	LOGD("Flash test : +++++++++++++ native_clear()");
-	paintWorker->Clear(clearMode);
-	return JNI_OK;
+    LOGD("Flash test : +++++++++++++ native_clear()");
+    paintWorker->Clear(clearMode);
+    return JNI_OK;
 }
 
 /*
@@ -193,20 +198,20 @@ JNIEXPORT jint JNICALL native_clear(JNIEnv * env, jobject thiz, jint clearMode)
  */
 JNIEXPORT jint JNICALL native_exit(JNIEnv * env, jobject thiz)
 {
-	LOGD("Flash test : +++++++++++++ native_exit()");
-	if (paintWorker == NULL) {
-		return JNI_OK;
-	}
+    LOGD("Flash test : +++++++++++++ native_exit()");
+    if (paintWorker == NULL) {
+        return JNI_OK;
+    }
 
-	//property_set("debug.property.enable","0");
-	//property_set("debug.mode","0");
-	setJavaUIMode(1);
-	//usleep(1000*100);
+    //property_set("debug.property.enable","0");
+    //property_set("debug.mode","0");
+    setJavaUIMode(1);
+    //usleep(1000*100);
 
-	paintWorker->ExitPaintWorker();
+    paintWorker->ExitPaintWorker();
     delete paintWorker;
     paintWorker = NULL;
-	return JNI_OK;
+    return JNI_OK;
 }
 
 /*
@@ -218,10 +223,10 @@ JNIEXPORT jint JNICALL native_exit(JNIEnv * env, jobject thiz)
  */
 JNIEXPORT jint JNICALL native_undo(JNIEnv * env, jobject thiz, jint left, jint top, jint right, jint bottom)
 {
-	LOGD("Flash test : +++++++++++++ native_undo()");
-	int status = paintWorker->Undo(left, top, right, bottom);
-	//LOGD("Flash test : +++++++++++++ status:%d", status);
-	return status;
+    LOGD("Flash test : +++++++++++++ native_undo()");
+    int status = paintWorker->Undo(left, top, right, bottom);
+    //LOGD("Flash test : +++++++++++++ status:%d", status);
+    return status;
 }
 
 /*
@@ -233,9 +238,9 @@ JNIEXPORT jint JNICALL native_undo(JNIEnv * env, jobject thiz, jint left, jint t
  */
 JNIEXPORT jint JNICALL native_redraw(JNIEnv * env, jobject thiz, jint left, jint top, jint right, jint bottom)
 {
-	LOGD("Flash test : +++++++++++++ native_redraw()");
-	int status = paintWorker->ReDraw(left, top, right, bottom);
-	return status;
+    LOGD("Flash test : +++++++++++++ native_redraw()");
+    int status = paintWorker->ReDraw(left, top, right, bottom);
+    return status;
 }
 
 /*
@@ -245,27 +250,26 @@ JNIEXPORT jint JNICALL native_redraw(JNIEnv * env, jobject thiz, jint left, jint
  * Description: Switch the pen's mode from pen to eraser, or from eraser to pen, it's up to the mode.
  * Input: The mode decides the pen's mode.
  */
-JNIEXPORT jint JNICALL native_eraser(JNIEnv * env, jobject thiz, int mode)
+JNIEXPORT jint JNICALL native_eraser(JNIEnv * env, jobject thiz, jboolean isEraserEnable)
 {
-	LOGD("Flash test : +++++++++++++ native_eraser()");
-	paintWorker->SetPenMode(mode);
-	paintWorker->SetPenOrEraserFromMode();
-	return JNI_OK;
+    LOGD("Flash test : +++++++++++++ native_eraser()");
+    paintWorker->SetPenOrEraserMode(isEraserEnable);
+    return JNI_OK;
 }
 
 /*
  * Copyright: Rockchip
  * Author: ZhuangChao
  * Function: native_set_is_drawing
- * Description: Set the flag isDrawing, it will prohibit other drawing operations 
- * while already existing drawing operations are in progress. 
+ * Description: Set the flag isDrawing, it will prohibit other drawing operations
+ * while already existing drawing operations are in progress.
  * Input: The isDrawing is a lock to control drawing, it is 0 or 1.
  */
-JNIEXPORT jint JNICALL native_set_is_drawing(JNIEnv * env, jobject thiz, int isDrawing)
+JNIEXPORT jint JNICALL native_set_is_drawing(JNIEnv * env, jobject thiz, jint isDrawing)
 {
-	LOGD("Flash test : +++++++++++++ native_set_is_drawing()");
-	paintWorker->SetDrawingStatus(isDrawing);
-	return JNI_OK;
+    LOGD("Flash test : +++++++++++++ native_set_is_drawing()");
+    paintWorker->SetDrawingStatus(isDrawing);
+    return JNI_OK;
 }
 
 /*
@@ -277,264 +281,362 @@ JNIEXPORT jint JNICALL native_set_is_drawing(JNIEnv * env, jobject thiz, int isD
  */
 JNIEXPORT jint JNICALL native_recovery(JNIEnv * env, jobject thiz, jint left, jint top, jint right, jint bottom)
 {
-	LOGD("Flash test : +++++++++++++ native_recovery()");
-	paintWorker->ShowDrawPoint(left, top, right, bottom);
-	return JNI_OK;
+    LOGD("Flash test : +++++++++++++ native_recovery()");
+    paintWorker->ShowDrawPoint(left, top, right, bottom);
+    return JNI_OK;
 }
 
 JNIEXPORT jint JNICALL native_change_overlay(JNIEnv * env, jobject thiz, jint isEnableOverlay)
 {
-	LOGD("Flash test : +++++++++++++ native_change_overlay()");
-	if(isEnableOverlay == 1)
-		commitWorker->changeOverlay(true);
-	else 
-		commitWorker->changeOverlay(false);
-	return JNI_OK;
+    LOGD("Flash test : +++++++++++++ native_change_overlay()");
+    if(isEnableOverlay == 1)
+        commitWorker->changeOverlay(true);
+    else
+        commitWorker->changeOverlay(false);
+    return JNI_OK;
 }
 
-JNIEXPORT jint JNICALL native_edge_of_pen(JNIEnv * env, jobject thiz, jint isEnablePenEdge)
+JNIEXPORT jint JNICALL native_strokes(JNIEnv * env, jobject thiz, jboolean isStrokesEnable)
 {
-	LOGD("Flash test : +++++++++++++ native_edge_of_pen()");
-	if(isEnablePenEdge == 1)
-		paintWorker->SetEnableEdgeOfPen(true);
-	else 
-		paintWorker->SetEnableEdgeOfPen(false);
-	return JNI_OK;
+    LOGD("Flash test : +++++++++++++ native_strokes()");
+    paintWorker->SetStrokesMode(isStrokesEnable);
+    return JNI_OK;
 }
 
 JNIEXPORT jint JNICALL native_show_draw_point(JNIEnv * env, jobject thiz, jint left, jint top, jint right, jint bottom)
 {
-	LOGD("Flash test : +++++++++++++ native_show_draw_point()");
-	paintWorker->ShowDrawPoint(left, top, right, bottom);
-	return JNI_OK;
+    LOGD("Flash test : +++++++++++++ native_show_draw_point()");
+    paintWorker->ShowDrawPoint(left, top, right, bottom);
+    return JNI_OK;
+}
+
+JNIEXPORT jint JNICALL native_dump(JNIEnv * env, jobject thiz)
+{
+    LOGD("Flash test : +++++++++++++ native_dump()");
+    commitWorker->dump();
+    return JNI_OK;
+}
+
+JNIEXPORT jobject JNICALL native_get_notelist(JNIEnv * env, jclass clazz)
+{
+    //LOGD("Flash test : +++++++++++++ native_get_notelist()");
+    jclass list_cls = env->FindClass("java/util/ArrayList");//获得ArrayList类引用
+    if(list_cls == NULL) {
+        LOGD("Flash test : +++++++++++++ list_cls == NULL");
+    }
+
+    jmethodID list_costruct = env->GetMethodID(list_cls, "<init>", "()V"); //获得得构造函数Id
+    //LOGD("Flash test : +++++++++++++ get ArrayList costruct is done");
+    jobject list_obj = env->NewObject(list_cls, list_costruct); //创建一个Arraylist集合对象
+    //LOGD("Flash test : +++++++++++++ ArrayList is done");
+    //或得Arraylist类中的 add()方法ID，其方法原型为： boolean add(Object object) ;
+    jmethodID list_add  = env->GetMethodID(list_cls,"add","(Ljava/lang/Object;)Z");
+    //LOGD("Flash test : +++++++++++++ get ArrayList add is done");
+    jclass point_cls = env->FindClass("com/rockchip/notedemo/PointStruct");//获得PointStruct类引用
+    if(point_cls == NULL) {
+        LOGD("Flash test : +++++++++++++ point_cls == NULL");
+    }
+    //获得该类型的构造函数  函数名为 <init> 返回类型必须为 void 即 V
+    jmethodID point_costruct = env->GetMethodID(point_cls , "<init>", "(IIIIII)V");
+    //LOGD("Flash test : +++++++++++++ get PointStruct costruct is done");
+
+    list<PointStruct>::iterator itPoint;
+    list<PointStruct> list = paintWorker->GetPathList();
+    for (itPoint = list.begin(); itPoint != list.end(); itPoint++) {
+        //LOGD("----native_get_notelist--x:%d,y:%d,m_pressed_value:%d,penColor:%d,penWidth:%d,action:%d \n",
+        //itPoint->x, itPoint->y, itPoint->pressedValue, itPoint->penColor, itPoint->penWidth, itPoint->action);
+        //通过调用该对象的构造函数来new 一个 Student实例
+        jobject point_obj = env->NewObject(point_cls, point_costruct, itPoint->x,
+                                           itPoint->y, itPoint->pressedValue, itPoint->penColor, itPoint->penWidth, itPoint->action);  //构造一个对象
+        env->CallBooleanMethod(list_obj , list_add , point_obj); //执行Arraylist类实例的add方法，添加一个stu对象
+    }
+
+
+    return list_obj ;
 }
 
 JNIEXPORT jbyteArray JNICALL Java_com_intelgine_handwrite_HandWrite_getPixels(JNIEnv * env, jobject thiz)
 {
-	LOGD("Flash test : +++++++++++++ getPixels");
-	jbyte by[1200*825];
-	int i=0;
+    LOGD("Flash test : +++++++++++++ getPixels");
+    jbyte by[1200*825];
+    int i=0;
 
-	jbyteArray jarray = env->NewByteArray(1200*825);
-	env->SetByteArrayRegion(jarray, 0, 1200*825, by);
+    jbyteArray jarray = env->NewByteArray(1200*825);
+    env->SetByteArrayRegion(jarray, 0, 1200*825, by);
 
-	//env->ReleaseIntArrayElements(buf, mJavaBuf, 0);
-	return jarray;
+    //env->ReleaseIntArrayElements(buf, mJavaBuf, 0);
+    return jarray;
 }
 
 static JNINativeMethod gMethods[] = {
-	{ "native_init", 	"(Landroid/graphics/Rect;)I",	(void*) native_init },
-	{ "native_exit", 	"()I",	(void*) native_exit },
-	{ "native_clear",       "(I)I",  (void*) native_clear },
-	{ "native_undo",      "(IIII)I",  (void*) native_undo },
-	{ "native_redraw",      "(IIII)I",  (void*) native_redraw },
-	{ "native_eraser",      "(I)I",  (void*) native_eraser },
-	{ "native_set_is_drawing",      "(I)I",  (void*) native_set_is_drawing },
-	{ "native_recovery",      "(IIII)I",  (void*) native_recovery },
-	{ "native_change_overlay",      "(I)I",  (void*) native_change_overlay },
-	{ "native_edge_of_pen",      "(I)I",  (void*) native_edge_of_pen },
-	{ "native_show_draw_point",      "(IIII)I",  (void*) native_show_draw_point }
+    { "native_init",    "(Landroid/graphics/Rect;)I",   (void*) native_init },
+    { "native_exit",    "()I",  (void*) native_exit },
+    { "native_clear",       "(I)I",  (void*) native_clear },
+    { "native_undo",      "(IIII)I",  (void*) native_undo },
+    { "native_redraw",      "(IIII)I",  (void*) native_redraw },
+    { "native_eraser",      "(Z)I",  (void*) native_eraser },
+    { "native_set_is_drawing",      "(I)I",  (void*) native_set_is_drawing },
+    { "native_recovery",      "(IIII)I",  (void*) native_recovery },
+    { "native_change_overlay",      "(I)I",  (void*) native_change_overlay },
+    { "native_strokes",      "(Z)I",  (void*) native_strokes },
+    { "native_show_draw_point",      "(IIII)I",  (void*) native_show_draw_point },
+    { "native_dump",      "()I",  (void*) native_dump },
+    { "native_get_notelist",      "()Ljava/util/ArrayList;",  (void*) native_get_notelist }
 };
 
 /*
  * 为某一个类注册本地方法
  */
 static int registerNativeMethods(JNIEnv* env, const char* className,
-		JNINativeMethod* gMethods, int numMethods) {
-	jclass clazz;
-	clazz = env->FindClass(className);
-	if (clazz == NULL) {
-		LOGD("---------clazz is null");
-		return JNI_FALSE;
-	}
-	if (env->RegisterNatives(clazz, gMethods, numMethods) < 0) {
-		LOGD("---------RegisterNatives < 0");
-		return JNI_FALSE;
-	}
+                                 JNINativeMethod* gMethods, int numMethods)
+{
+    jclass clazz;
+    clazz = env->FindClass(className);
+    if (clazz == NULL) {
+        LOGD("---------clazz is null");
+        return JNI_FALSE;
+    }
+    if (env->RegisterNatives(clazz, gMethods, numMethods) < 0) {
+        LOGD("---------RegisterNatives < 0");
+        return JNI_FALSE;
+    }
 
-	return JNI_TRUE;
+    return JNI_TRUE;
 }
 
 /*
  * 为所有类注册本地方法
  */
-static int registerNatives(JNIEnv* env) {
-	const char* kClassName = "com/rockchip/notedemo/NoteJNI"; //指定要注册的类com.boncare.chair.serialport
-	return registerNativeMethods(env, kClassName, gMethods,
-			sizeof(gMethods) / sizeof(gMethods[0]));
+static int registerNatives(JNIEnv* env)
+{
+    const char* kClassName = "com/rockchip/notedemo/NoteJNI"; //指定要注册的类com.boncare.chair.serialport
+    return registerNativeMethods(env, kClassName, gMethods,
+                                 sizeof(gMethods) / sizeof(gMethods[0]));
 }
 
-void forceUpdateJava() {
-	JNIEnv *env = NULL;
-	int isAttacked = 0;
-	jclass clazz = NULL;
-	jstring class_name = NULL;
-	jobject cls_obj = NULL;
-	int result;
-	int status = g_wenote_jvm->GetEnv((void**) &env, JNI_VERSION_1_4);
-	if (status < 0) {
-		isAttacked = 1;
-		JavaVMAttachArgs args = {JNI_VERSION_1_4, NULL, NULL};
-		result = g_wenote_jvm->AttachCurrentThread(&env, (void*) &args);
-		if (result != JNI_OK) {
-			LOGE("thread attach failed: %#x", result);
-			goto error;
-		}
-	}
+void forceUpdateJava()
+{
+    JNIEnv *env = NULL;
+    int isAttacked = 0;
+    jclass clazz = NULL;
+    jstring class_name = NULL;
+    jobject cls_obj = NULL;
+    int result;
+    int status = g_wenote_jvm->GetEnv((void**) &env, JNI_VERSION_1_4);
+    if (status < 0) {
+        isAttacked = 1;
+        JavaVMAttachArgs args = {JNI_VERSION_1_4, NULL, NULL};
+        result = g_wenote_jvm->AttachCurrentThread(&env, (void*) &args);
+        if (result != JNI_OK) {
+            LOGE("thread attach failed: %#x", result);
+            goto error;
+        }
+    }
 
-	class_name = env->NewStringUTF("com/rockchip/notedemo/NoteJNI");
-	cls_obj = env->CallObjectMethod(m_obj_class_loader, m_method_find_class, class_name);
-	clazz = env->GetObjectClass(cls_obj);
+    class_name = env->NewStringUTF("com/rockchip/notedemo/NoteJNI");
+    cls_obj = env->CallObjectMethod(m_obj_class_loader, m_method_find_class, class_name);
+    clazz = env->GetObjectClass(cls_obj);
 
-	if (clazz != NULL) {
-		env->CallStaticVoidMethod( clazz, m_method_forceupdatejava);
-	}
-	env->DeleteLocalRef(clazz);
-	env->DeleteLocalRef(class_name);
-	env->DeleteLocalRef(cls_obj);
+    if (clazz != NULL) {
+        env->CallStaticVoidMethod( clazz, m_method_forceupdatejava);
+    }
+    env->DeleteLocalRef(clazz);
+    env->DeleteLocalRef(class_name);
+    env->DeleteLocalRef(cls_obj);
 
-error:    
-     //Detach主线程
-     if(g_wenote_jvm->DetachCurrentThread() != JNI_OK)
-     {
-         LOGE("%s: DetachCurrentThread() failed", __FUNCTION__);
-     }
+error:
+    //Detach主线程
+    if(g_wenote_jvm->DetachCurrentThread() != JNI_OK) {
+        LOGE("%s: DetachCurrentThread() failed", __FUNCTION__);
+    }
 }
 
-void sendEMREventToJava(int x, int y, int press, int mode, int action) { //receiveEMREvent
-	//LOGD("Flash test : +++++++ sendEMREventToJava action = %d", action);
+void sendWritingDataToJava(int x, int y, int pressedValue, int penColor, 
+    int penWidth, int action, bool isEraserEnable, bool isStrokesEnable)   //receiveEMREvent
+{
+    //LOGD("Flash test : +++++++ sendEMREventToJava action = %d", action);
 
-	JNIEnv *env = NULL;
-	int isAttacked = 0;
-	jclass clazz = NULL;
-	jstring class_name = NULL;
-	jobject cls_obj = NULL;
-	int result;
-	
-	int status = g_wenote_jvm->GetEnv((void**) &env, JNI_VERSION_1_6);
-	if (status < 0) {
-		isAttacked = 1;
-		JavaVMAttachArgs args = {JNI_VERSION_1_6, NULL, NULL};
+    JNIEnv *env = NULL;
+    int isAttacked = 0;
+    jclass clazz = NULL;
+    jstring class_name = NULL;
+    jobject cls_obj = NULL;
+    int result;
 
-		result = g_wenote_jvm->AttachCurrentThread(&env, (void*) &args);
-		if (result != JNI_OK) {
-			LOGE("thread attach failed: %#x", result);
-			goto error;
-		}
-	}
-	
-	
-	class_name = env->NewStringUTF("com/rockchip/notedemo/NoteJNI");
-	LOGD("Flash test : ++++++ class_name = %s", jstringTostring(env, class_name));
-	cls_obj = env->CallObjectMethod(m_obj_class_loader, m_method_find_class, class_name);
+    int status = g_wenote_jvm->GetEnv((void**) &env, JNI_VERSION_1_6);
+    if (status < 0) {
+        isAttacked = 1;
+        JavaVMAttachArgs args = {JNI_VERSION_1_6, NULL, NULL};
 
-	clazz = env->GetObjectClass(cls_obj);
+        result = g_wenote_jvm->AttachCurrentThread(&env, (void*) &args);
+        if (result != JNI_OK) {
+            LOGE("thread attach failed: %#x", result);
+            goto error;
+        }
+    }
 
 
-	if (clazz != NULL) {
+    class_name = env->NewStringUTF("com/rockchip/notedemo/NoteJNI");
+    //LOGD("Flash test : ++++++ class_name = %s", jstringTostring(env, class_name));
+    cls_obj = env->CallObjectMethod(m_obj_class_loader, m_method_find_class, class_name);
 
-		//m_method_receiveemrevent = env->GetStaticMethodID(clazz, "receiveEMREvent","(IIIII)V");
-		env->CallStaticVoidMethod(clazz, m_method_receiveemrevent, x, y, press, mode, action);
-	}
-	env->DeleteLocalRef(clazz);
-	env->DeleteLocalRef(class_name);
-	env->DeleteLocalRef(cls_obj);
+    clazz = env->GetObjectClass(cls_obj);
 
-error:    
-     //Detach主线程
-     if(g_wenote_jvm->DetachCurrentThread() != JNI_OK)
-     {
-         LOGE("%s: DetachCurrentThread() failed", __FUNCTION__);
-     }
+
+    if (clazz != NULL) {
+        //LOGD("Flash test : ++++++ clazz != NULL");
+        //m_method_receiveemrevent = env->GetStaticMethodID(clazz, "receiveEMREvent","(I)V");
+        env->CallStaticVoidMethod(clazz, m_method_receive_writingdata, x, y, pressedValue, 
+            penColor, penWidth, action, isEraserEnable, isStrokesEnable);
+    }
+    env->DeleteLocalRef(clazz);
+    env->DeleteLocalRef(class_name);
+    env->DeleteLocalRef(cls_obj);
+
+error:
+    //Detach主线程
+    if(g_wenote_jvm->DetachCurrentThread() != JNI_OK) {
+        LOGE("%s: DetachCurrentThread() failed", __FUNCTION__);
+    }
 }
 
-void setJavaUIMode(int isJava) {
-	LOGD("Flash test : +++++++ setJavaUIMode new mode isJava = %d, old mode m_pen_mode = %d", isJava, m_pen_mode);
-	if (m_pen_mode == isJava) return;
+void sendUpActionToJava()
+{
 
-	if (isJava == 1) {
-		//usleep(1000*1500);
-		property_set("debug.property.enable","0");
-		property_set("debug.mode","0");
-		//usleep(1000*200);
-		//forceUpdateJava();
-	} else {
-		property_set("debug.property.enable","1");
-		property_set("debug.mode","8");
-		//usleep(1000*100);
-	}
-	m_pen_mode = isJava;
+    JNIEnv *env = NULL;
+    int isAttacked = 0;
+    jclass clazz = NULL;
+    jstring class_name = NULL;
+    jobject cls_obj = NULL;
+    int result;
+
+    int status = g_wenote_jvm->GetEnv((void**) &env, JNI_VERSION_1_6);
+    if (status < 0) {
+        isAttacked = 1;
+        JavaVMAttachArgs args = {JNI_VERSION_1_6, NULL, NULL};
+
+        result = g_wenote_jvm->AttachCurrentThread(&env, (void*) &args);
+        if (result != JNI_OK) {
+            LOGE("thread attach failed: %#x", result);
+            goto error;
+        }
+    }
+
+
+    class_name = env->NewStringUTF("com/rockchip/notedemo/NoteJNI");
+    //LOGD("Flash test : ++++++ class_name = %s", jstringTostring(env, class_name));
+    cls_obj = env->CallObjectMethod(m_obj_class_loader, m_method_find_class, class_name);
+
+    clazz = env->GetObjectClass(cls_obj);
+
+
+    if (clazz != NULL) {
+        //LOGD("Flash test : ++++++ clazz != NULL");
+        env->CallStaticVoidMethod(clazz, m_method_receive_upaciotn);
+    }
+    env->DeleteLocalRef(clazz);
+    env->DeleteLocalRef(class_name);
+    env->DeleteLocalRef(cls_obj);
+
+error:
+    //Detach主线程
+    if(g_wenote_jvm->DetachCurrentThread() != JNI_OK) {
+        LOGE("%s: DetachCurrentThread() failed", __FUNCTION__);
+    }
+}
+
+
+void setJavaUIMode(int isJava)
+{
+    LOGD("Flash test : +++++++ setJavaUIMode new mode isJava = %d, old mode m_pen_mode = %d", isJava, m_pen_mode);
+    if (m_pen_mode == isJava) return;
+
+    if (isJava == 1) {
+        //usleep(1000*1500);
+        property_set("debug.property.enable","0");
+        property_set("debug.mode","0");
+        //usleep(1000*200);
+        //forceUpdateJava();
+    } else {
+        property_set("debug.property.enable","1");
+        property_set("debug.mode","8");
+        //usleep(1000*100);
+    }
+    m_pen_mode = isJava;
 }
 
 void deinitField(JNIEnv* env)
 {
-	if(fields.IllegalStateException.clazz)
-    	env->DeleteGlobalRef(fields.IllegalStateException.clazz);
-	if(fields.String.clazz)
-   		env->DeleteGlobalRef(fields.String.clazz);
-	if(fields.WeNoteView.clazz)
-		env->DeleteGlobalRef(fields.WeNoteView.clazz);
-	if(fields.app.clazz)
-		env->DeleteGlobalRef(fields.app.clazz);
-	if(fields.app.inst)
-		env->DeleteGlobalRef(fields.app.inst);
+    if(fields.IllegalStateException.clazz)
+        env->DeleteGlobalRef(fields.IllegalStateException.clazz);
+    if(fields.String.clazz)
+        env->DeleteGlobalRef(fields.String.clazz);
+    if(fields.WeNoteView.clazz)
+        env->DeleteGlobalRef(fields.WeNoteView.clazz);
+    if(fields.app.clazz)
+        env->DeleteGlobalRef(fields.app.clazz);
+    if(fields.app.inst)
+        env->DeleteGlobalRef(fields.app.inst);
 }
 
 
 
-void initPainter(int left, int top, int right, int bottom) {
-	//LOGD("Flash test : +++++++++ initPainter() height = %d\n", height);
-	//初始化 PaintWorker 线程类
-	paintWorker = new PaintWorker();
-	paintWorker->Init(left, top, right, bottom);
-	setJavaUIMode(0);
+void initPainter(int left, int top, int right, int bottom)
+{
+    //LOGD("Flash test : +++++++++ initPainter() height = %d\n", height);
+    //初始化 PaintWorker 线程类
+    paintWorker = new PaintWorker();
+    paintWorker->Init(left, top, right, bottom);
+    setJavaUIMode(0);
 }
 
 /*
  * System.loadLibrary("lib")时调用
  * 如果成功返回JNI版本, 失败返回-1
  */
-JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void* reserved) {
-	LOGD("Flash test : ***** JNI_OnLoad.");
-	JNIEnv* env = NULL;
-	jint result = -1;
-	g_wenote_jvm = vm;
+JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void* reserved)
+{
+    LOGD("Flash test : ***** JNI_OnLoad.");
+    JNIEnv* env = NULL;
+    jint result = -1;
+    g_wenote_jvm = vm;
 
-	if (vm->GetEnv((void**) &env, JNI_VERSION_1_6) != JNI_OK) {
-		return JNI_ERR;
-	}
-	assert(env != NULL);
+    if (vm->GetEnv((void**) &env, JNI_VERSION_1_6) != JNI_OK) {
+        return JNI_ERR;
+    }
+    assert(env != NULL);
 
-	jclass classLoaderClass = env->FindClass("java/lang/ClassLoader");
-	jclass adapterClass = env->FindClass("com/rockchip/notedemo/NoteJNI");
+    jclass classLoaderClass = env->FindClass("java/lang/ClassLoader");
+    jclass adapterClass = env->FindClass("com/rockchip/notedemo/NoteJNI");
 
-	if(adapterClass) {
-		jmethodID getClassLoader = env->GetStaticMethodID(adapterClass,"getClassLoader","()Ljava/lang/ClassLoader;");
-		m_method_receiveemrevent = env->GetStaticMethodID(adapterClass, "receiveEMREvent","(IIIII)V");
-		m_method_forceupdatejava = env->GetStaticMethodID(adapterClass, "forceUpdateJava","()V");
+    if(adapterClass) {
+        jmethodID getClassLoader = env->GetStaticMethodID(adapterClass,"getClassLoader","()Ljava/lang/ClassLoader;");
+        m_method_receive_writingdata = env->GetStaticMethodID(adapterClass, "receiveWritingDataEvent","(IIIIIIZZ)V");
+        m_method_receive_upaciotn = env->GetStaticMethodID(adapterClass, "receiveUpActionEvent","()V");
+        m_method_forceupdatejava = env->GetStaticMethodID(adapterClass, "forceUpdateJava","()V");
 
-		jobject obj = env->CallStaticObjectMethod(adapterClass,getClassLoader);
-	
-		env->CallStaticVoidMethod(adapterClass,m_method_receiveemrevent, 0, 0, 0, 0, 0);
-		env->CallStaticVoidMethod(adapterClass,m_method_forceupdatejava);
-	
-		m_obj_class_loader = env->NewGlobalRef( obj);
-		m_method_find_class = env->GetMethodID(classLoaderClass, "loadClass","(Ljava/lang/String;)Ljava/lang/Class;");
-	
-		env->DeleteLocalRef(classLoaderClass);
-		env->DeleteLocalRef(adapterClass);
-		env->DeleteLocalRef(obj);
-	}
+        jobject obj = env->CallStaticObjectMethod(adapterClass,getClassLoader);
 
-	if (!registerNatives(env)) { //注册
-		return JNI_ERR;
-	}
+        //env->CallStaticVoidMethod(adapterClass,m_method_receiveemrevent, 0, 0, 0, 0, 0, 0);
+        //env->CallStaticVoidMethod(adapterClass,m_method_forceupdatejava);
 
-	//initFields(env);
-	//成功
-	result = JNI_VERSION_1_6;
+        m_obj_class_loader = env->NewGlobalRef( obj);
+        m_method_find_class = env->GetMethodID(classLoaderClass, "loadClass","(Ljava/lang/String;)Ljava/lang/Class;");
 
-	return result;
+        env->DeleteLocalRef(classLoaderClass);
+        env->DeleteLocalRef(adapterClass);
+        env->DeleteLocalRef(obj);
+    }
+
+    if (!registerNatives(env)) { //注册
+        return JNI_ERR;
+    }
+
+    //initFields(env);
+    //成功
+    result = JNI_VERSION_1_6;
+
+    return result;
 }
 
 void JNI_OnUnload(JavaVM* vm, void* reserved)
@@ -543,8 +645,8 @@ void JNI_OnUnload(JavaVM* vm, void* reserved)
     if (vm->GetEnv((void**) &env, JNI_VERSION_1_6) != JNI_OK)
         return;
 
-	LOGD("Flash test : ***** JNI_OnUnload.");
+    LOGD("Flash test : ***** JNI_OnUnload.");
 
-	//deinitField(env);
+    //deinitField(env);
 }
 

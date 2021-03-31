@@ -25,7 +25,7 @@
 #include <string>
 
 struct Fields {
-	JNIEnv *env;
+    JNIEnv *env;
     jint SDK_INT;
     struct {
         jclass clazz;
@@ -33,19 +33,19 @@ struct Fields {
     struct {
         jclass clazz;
     } String;
-	struct {
-		jclass clazz;
-		jobject inst;
-	} WeNoteActivity;
     struct {
         jclass clazz;
-		jmethodID receiveEMREvent;
+        jobject inst;
+    } WeNoteActivity;
+    struct {
+        jclass clazz;
+        jmethodID receiveEMREvent;
     } WeNoteView;
 
     struct {
-	    jclass clazz;
-    	jobject inst;
-    }app;
+        jclass clazz;
+        jobject inst;
+    } app;
 };
 
 extern struct Fields fields;

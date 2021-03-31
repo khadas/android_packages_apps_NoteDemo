@@ -47,191 +47,206 @@
 
 #include <cutils/log.h>
 
-namespace android {
+namespace android
+{
 
 static const int64_t kBillion = 1000000000LL;
 
 Worker::Worker(const char *name, int priority)
-    : name_(name), priority_(priority), initialized_(false) {
+    : name_(name), priority_(priority), initialized_(false)
+{
 }
 
-Worker::~Worker() {
-  ALOGD("Flash test : +++++++ Worker::~Worker()\n");
-  if (!initialized_)
-    return;
+Worker::~Worker()
+{
+    ALOGD("Flash test : +++++++ Worker::~Worker()\n");
+    if (!initialized_)
+        return;
 
-  //zxl: It will lead VtsHalGraphicsComposerV2_1TargetTest Terminated.
-  //pthread_kill(thread_, SIGTERM);
-  pthread_cond_destroy(&cond_);
-  pthread_mutex_destroy(&lock_);
-}
-
-int Worker::InitWorker() {
-  pthread_condattr_t cond_attr;
-  pthread_condattr_init(&cond_attr);
-  pthread_condattr_setclock(&cond_attr, CLOCK_MONOTONIC);
-  int ret = pthread_cond_init(&cond_, &cond_attr);
-  if (ret) {
-    ALOGE("Failed to int thread %s condition %d", name_.c_str(), ret);
-    return ret;
-  }
-
-  ret = pthread_mutex_init(&lock_, NULL);
-  if (ret) {
-    ALOGE("Failed to init thread %s lock %d", name_.c_str(), ret);
+    //zxl: It will lead VtsHalGraphicsComposerV2_1TargetTest Terminated.
+    //pthread_kill(thread_, SIGTERM);
     pthread_cond_destroy(&cond_);
-    return ret;
-  }
-
-  ret = pthread_create(&thread_, NULL, InternalRoutine, this);
-  if (ret) {
-    ALOGE("Could not create thread %s %d", name_.c_str(), ret);
     pthread_mutex_destroy(&lock_);
-    pthread_cond_destroy(&cond_);
+}
+
+int Worker::InitWorker()
+{
+    pthread_condattr_t cond_attr;
+    pthread_condattr_init(&cond_attr);
+    pthread_condattr_setclock(&cond_attr, CLOCK_MONOTONIC);
+    int ret = pthread_cond_init(&cond_, &cond_attr);
+    if (ret) {
+        ALOGE("Failed to int thread %s condition %d", name_.c_str(), ret);
+        return ret;
+    }
+
+    ret = pthread_mutex_init(&lock_, NULL);
+    if (ret) {
+        ALOGE("Failed to init thread %s lock %d", name_.c_str(), ret);
+        pthread_cond_destroy(&cond_);
+        return ret;
+    }
+
+    ret = pthread_create(&thread_, NULL, InternalRoutine, this);
+    if (ret) {
+        ALOGE("Could not create thread %s %d", name_.c_str(), ret);
+        pthread_mutex_destroy(&lock_);
+        pthread_cond_destroy(&cond_);
+        return ret;
+    }
+
+    ALOGD("DEBUG_lb pthread_create thread_ = %ld exit",thread_);
+    initialized_ = true;
+    return 0;
+}
+
+bool Worker::initialized() const
+{
+    return initialized_;
+}
+
+
+pthread_mutex_t* Worker::getLock()
+{
+    return &lock_;
+}
+
+int Worker::Lock()
+{
+    return pthread_mutex_lock(&lock_);
+}
+
+int Worker::Unlock()
+{
+    return pthread_mutex_unlock(&lock_);
+}
+
+int Worker::SignalLocked()
+{
+    return SignalThreadLocked(false);
+}
+
+int Worker::ExitLocked()
+{
+    int ret = Lock();
+    if (ret) {
+        ALOGE("Failed to acquire lock in Exit() %d\n", ret);
+        return ret;
+    }
+
+    int signal_ret = SignalThreadLocked(true);
+    if (signal_ret)
+        ALOGE("Failed to signal thread %s with exit %d", name_.c_str(), signal_ret);
+
+    ret = Unlock();
+    if (ret) {
+        ALOGE("Failed to release lock in Exit() %d\n", ret);
+        return ret;
+    }
+
+    int join_ret = pthread_join(thread_, NULL);
+    if (join_ret && join_ret != ESRCH)
+        ALOGE("Failed to join thread %s in exit %d", name_.c_str(), join_ret);
+
+    return signal_ret | join_ret;
+
+}
+
+int Worker::Signal()
+{
+    int ret = Lock();
+    if (ret) {
+        ALOGE("Failed to acquire lock in Signal() %d\n", ret);
+        return ret;
+    }
+
+    int signal_ret = SignalLocked();
+
+    ret = Unlock();
+    if (ret) {
+        ALOGE("Failed to release lock in Signal() %d\n", ret);
+        return ret;
+    }
+    return signal_ret;
+}
+
+int Worker::Exit()
+{
+    ALOGD("Flash test : +++++++ Worker::Exit()\n");
+    int exit_ret = ExitLocked();
+    return exit_ret;
+}
+
+int Worker::WaitForSignalOrExitLocked(int64_t max_nanoseconds)
+{
+    if (exit_)
+        return -EINTR;
+
+    int ret = 0;
+    if (max_nanoseconds < 0) {
+        ret = pthread_cond_wait(&cond_, &lock_);
+    } else {
+        struct timespec abs_deadline;
+        ret = clock_gettime(CLOCK_MONOTONIC, &abs_deadline);
+        if (ret)
+            return ret;
+        int64_t nanos = (int64_t)abs_deadline.tv_nsec + max_nanoseconds;
+        abs_deadline.tv_sec += nanos / kBillion;
+        abs_deadline.tv_nsec = nanos % kBillion;
+        ret = pthread_cond_timedwait(&cond_, &lock_, &abs_deadline);
+        if (ret == ETIMEDOUT)
+            ret = -ETIMEDOUT;
+    }
+
+    if (exit_)
+        return -EINTR;
+
     return ret;
-  }
-
-  ALOGD("DEBUG_lb pthread_create thread_ = %ld exit",thread_);
-  initialized_ = true;
-  return 0;
-}
-
-bool Worker::initialized() const {
-  return initialized_;
-}
-
-
-pthread_mutex_t* Worker::getLock() {
-  return &lock_;
-}
-
-int Worker::Lock() {
-  return pthread_mutex_lock(&lock_);
-}
-
-int Worker::Unlock() {
-  return pthread_mutex_unlock(&lock_);
-}
-
-int Worker::SignalLocked() {
-  return SignalThreadLocked(false);
-}
-
-int Worker::ExitLocked() {
-  int ret = Lock();
-  if (ret) {
-    ALOGE("Failed to acquire lock in Exit() %d\n", ret);
-    return ret;
-  }
-
-  int signal_ret = SignalThreadLocked(true);
-  if (signal_ret)
-    ALOGE("Failed to signal thread %s with exit %d", name_.c_str(), signal_ret);
-
-  ret = Unlock();
-  if (ret) {
-    ALOGE("Failed to release lock in Exit() %d\n", ret);
-    return ret;
-  }
-
-  int join_ret = pthread_join(thread_, NULL);
-  if (join_ret && join_ret != ESRCH)
-    ALOGE("Failed to join thread %s in exit %d", name_.c_str(), join_ret);
-
-  return signal_ret | join_ret;
-
-}
-
-int Worker::Signal() {
-  int ret = Lock();
-  if (ret) {
-    ALOGE("Failed to acquire lock in Signal() %d\n", ret);
-    return ret;
-  }
-
-  int signal_ret = SignalLocked();
-
-  ret = Unlock();
-  if (ret) {
-    ALOGE("Failed to release lock in Signal() %d\n", ret);
-    return ret;
-  }
-  return signal_ret;
-}
-
-int Worker::Exit() {
-ALOGD("Flash test : +++++++ Worker::Exit()\n");
-  int exit_ret = ExitLocked();
-  return exit_ret;
-}
-
-int Worker::WaitForSignalOrExitLocked(int64_t max_nanoseconds) {
-  if (exit_)
-    return -EINTR;
-
-  int ret = 0;
-  if (max_nanoseconds < 0) {
-    ret = pthread_cond_wait(&cond_, &lock_);
-  } else {
-    struct timespec abs_deadline;
-    ret = clock_gettime(CLOCK_MONOTONIC, &abs_deadline);
-    if (ret)
-      return ret;
-    int64_t nanos = (int64_t)abs_deadline.tv_nsec + max_nanoseconds;
-    abs_deadline.tv_sec += nanos / kBillion;
-    abs_deadline.tv_nsec = nanos % kBillion;
-    ret = pthread_cond_timedwait(&cond_, &lock_, &abs_deadline);
-    if (ret == ETIMEDOUT)
-      ret = -ETIMEDOUT;
-  }
-
-  if (exit_)
-    return -EINTR;
-
-  return ret;
 }
 
 // static
-void *Worker::InternalRoutine(void *arg) {
-  Worker *worker = (Worker *)arg;
+void *Worker::InternalRoutine(void *arg)
+{
+    Worker *worker = (Worker *)arg;
 
-  setpriority(PRIO_PROCESS, 0, worker->priority_);
+    setpriority(PRIO_PROCESS, 0, worker->priority_);
 
-  while (true) {
-    int ret = worker->Lock();
-    if (ret) {
-      ALOGE("Failed to lock %s thread %d", worker->name_.c_str(), ret);
-      continue;
+    while (true) {
+        int ret = worker->Lock();
+        if (ret) {
+            ALOGE("Failed to lock %s thread %d", worker->name_.c_str(), ret);
+            continue;
+        }
+
+        ret = worker->Unlock();
+        if (ret) {
+            ALOGE("Failed to unlock %s thread %d", worker->name_.c_str(), ret);
+            break;
+        }
+
+        bool exit = worker->exit_;
+
+        if (exit) {
+            break;
+        }
+
+        worker->Routine();
+
     }
-
-    ret = worker->Unlock();
-    if (ret) {
-      ALOGE("Failed to unlock %s thread %d", worker->name_.c_str(), ret);
-      break;
-    }
-
-	bool exit = worker->exit_;
-	
-    if (exit){
-      break;
-    }
-
-    worker->Routine();
-
-  }
-  pthread_exit(0);
-  return NULL;
+    pthread_exit(0);
+    return NULL;
 }
 
-int Worker::SignalThreadLocked(bool exit) {
-  if (exit)
-    exit_ = exit;
-  int ret = pthread_cond_signal(&cond_);
-  if (ret) {
-    ALOGE("Failed to signal condition on %s thread %d", name_.c_str(), ret);
-    return ret;
-  }
+int Worker::SignalThreadLocked(bool exit)
+{
+    if (exit)
+        exit_ = exit;
+    int ret = pthread_cond_signal(&cond_);
+    if (ret) {
+        ALOGE("Failed to signal condition on %s thread %d", name_.c_str(), ret);
+        return ret;
+    }
 
-  return 0;
+    return 0;
 }
 }

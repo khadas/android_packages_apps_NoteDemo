@@ -63,50 +63,50 @@ using namespace android;
  * And if you want to add new refresh modes, please appended to the tail.
  */
 enum panel_refresh_mode {
-	EPD_AUTO			= 0,
-	EPD_OVERLAY		= 1,
-	EPD_FULL_GC16		= 2,
-	EPD_FULL_GL16		= 3,
-	EPD_FULL_GLR16		= 4,
-	EPD_FULL_GLD16		= 5,
-	EPD_FULL_GCC16		= 6,
-	EPD_PART_GC16		= 7,
-	EPD_PART_GL16		= 8,
-	EPD_PART_GLR16		= 9,
-	EPD_PART_GLD16		= 10,
-	EPD_PART_GCC16		= 11,
-	EPD_A2				= 12,
-	EPD_A2_DITHER		= 13,
-	EPD_DU				= 14,
-	EPD_RESET			= 15,
-	EPD_SUSPEND		= 16,
-	EPD_RESUME			= 17,
-	EPD_POWER_OFF		= 18,
-	EPD_FULL_DIRECT	= 19,
-	EPD_PART_DIRECT	= 20,
-	EPD_A2_DIRECT		= 21,
-	EPD_DU_DIRECT		= 22,
-	EPD_AUTO_DIRECT	= 23,
-	EPD_OVERLAY_DIRECT	= 24,
-	EPD_PART_EINK		= 25,
-	EPD_FULL_EINK		= 26,
+    EPD_AUTO			= 0,
+    EPD_OVERLAY		= 1,
+    EPD_FULL_GC16		= 2,
+    EPD_FULL_GL16		= 3,
+    EPD_FULL_GLR16		= 4,
+    EPD_FULL_GLD16		= 5,
+    EPD_FULL_GCC16		= 6,
+    EPD_PART_GC16		= 7,
+    EPD_PART_GL16		= 8,
+    EPD_PART_GLR16		= 9,
+    EPD_PART_GLD16		= 10,
+    EPD_PART_GCC16		= 11,
+    EPD_A2				= 12,
+    EPD_A2_DITHER		= 13,
+    EPD_DU				= 14,
+    EPD_RESET			= 15,
+    EPD_SUSPEND		= 16,
+    EPD_RESUME			= 17,
+    EPD_POWER_OFF		= 18,
+    EPD_FULL_DIRECT	= 19,
+    EPD_PART_DIRECT	= 20,
+    EPD_A2_DIRECT		= 21,
+    EPD_DU_DIRECT		= 22,
+    EPD_AUTO_DIRECT	= 23,
+    EPD_OVERLAY_DIRECT	= 24,
+    EPD_PART_EINK		= 25,
+    EPD_FULL_EINK		= 26,
 };
 
 /*
  * IMPORTANT: android hardware use struct, so *FORBID* to changes this, unless you know what you're doing.
  */
 struct ebc_buf_info_t {
-	int offset;
-	int epd_mode;
-	int height;
-	int width;
-	int panel_color;
-	int win_x1;
-	int win_y1;
-	int win_x2;
-	int win_y2;
-	int width_mm;
-	int height_mm;
+    int offset;
+    int epd_mode;
+    int height;
+    int width;
+    int panel_color;
+    int win_x1;
+    int win_y1;
+    int win_x2;
+    int win_y2;
+    int width_mm;
+    int height_mm;
 };
 
 #else
@@ -136,35 +136,36 @@ struct ebc_buf_info_t {
 #define EPD_AUTO_BG        (16)
 
 /*android use struct*/
-struct ebc_buf_info_t{
-  int offset;
-  int epd_mode;
-  int height;
-  int width;
-  int vir_height;
-  int vir_width;
-  int fb_width;
-  int fb_height;
-  int color_panel;
-  int left;
-  int top;
-  int right;
-  int bottom;
-  int rotate;
-  int width_mm;
-  int height_mm;
-}__packed;
+struct ebc_buf_info_t {
+    int offset;
+    int epd_mode;
+    int height;
+    int width;
+    int vir_height;
+    int vir_width;
+    int fb_width;
+    int fb_height;
+    int color_panel;
+    int left;
+    int top;
+    int right;
+    int bottom;
+    int rotate;
+    int width_mm;
+    int height_mm;
+} __packed;
 #endif
 
-struct win_coordinate{
-  int left;
-  int top;
-  int right;
-  int bottom;
+struct win_coordinate {
+    int left;
+    int top;
+    int right;
+    int bottom;
 };
 
 
-class CommitWorker : public Worker {
+class CommitWorker : public Worker
+{
 public:
     CommitWorker();
     ~CommitWorker() override;
@@ -175,21 +176,22 @@ public:
     void set_first_win_info();
     void init_draw_win_info(int x1, int y1, int x2, int y2);
     void setPenWidth(int width);
-    void clearScreen(bool isClearScrenn);
+    void clearScreen(bool isClearGrayBuffer, bool isSendBuffer);
     void dump(void);
-	void changeOverlay(bool isEnableOverlay);
+    void changeOverlay(bool isEnableOverlay);
+    void setIsSendBuffer(bool isSendBuffer);
 protected:
     void Routine() override;
 
 private:
 
     void onFirstRef();
-    
 
-    
+
+
     void *ebc_buffer_base = NULL;
     struct ebc_buf_info_t ebc_buf_info;
-    void *rgba_buffer;
+    //void *rgba_buffer;
     int *gray16_buffer;
     win_coordinate win_info;
     int last_x = 0;

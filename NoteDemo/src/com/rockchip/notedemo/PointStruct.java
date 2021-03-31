@@ -1,0 +1,37 @@
+package com.rockchip.notedemo;
+
+import java.security.PublicKey;
+
+public class PointStruct {
+    //Eraser Mode
+    public static final int PEN_ERASER_DISABLE = 0;
+    public static final int PEN_ERASER_ENABLE = 1;
+    //Strokes Mode
+    public static final int PEN_STROKES_DISABLE = 0;
+    public static final int PEN_STROKES_ENABLE = 1;
+    //Action Code
+    public static final int ACTION_DOWN = 0;
+    public static final int ACTION_UP = 1;
+    public static final int ACTION_MOVE = 2;
+    public static final int ACTION_TOOL_UP = -1;
+
+    public int x;
+    public int y;
+    public int pressedValue;//压力
+    public int penColor;//颜色
+    public int penWidth;//宽度
+    public int action;//类型
+    public boolean eraserEnable;//是否使用橡皮擦
+    public boolean strokesEnable;//是否使用笔锋
+
+    public PointStruct(int x, int y, int pressedValue, int penColor, int penWidth, int action, boolean eraserEnable, boolean strokesEnable) {
+        this.x = x;
+        this.y = y;
+        this.pressedValue = pressedValue;
+        this.penColor = penColor;
+        this.penWidth = penWidth;
+        this.action = action;
+        this.eraserEnable = eraserEnable;
+        this.strokesEnable = strokesEnable;
+    }
+}

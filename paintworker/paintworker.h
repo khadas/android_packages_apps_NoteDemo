@@ -50,11 +50,16 @@
 #include "../../../../external/skia/include/private/SkTemplates.h"
 #include <system/graphics.h>
 #include <commitworker.h>
+#include <list>
+#include <common.h>
+
 
 using namespace android;
+using namespace std;
 
 
-class PaintWorker : public Worker {
+class PaintWorker : public Worker
+{
 public:
     PaintWorker();
     ~PaintWorker() override;
@@ -62,19 +67,20 @@ public:
     bool GetPenConfig(SkPaint  *paint);
     void *Get_path_buffer();
     void ExitPaintWorker();
-	void ReDrawPoint(int x, int y, int action);
-	void ShowDrawPoint(int left, int top, int right, int bottom);
+    void ReDrawPoint(int x, int y, int action);
+    void ShowDrawPoint(int left, int top, int right, int bottom);
     void SetPenColor(int color);
     void SetPenWidth(int width);
-	void SetPenMode(int mode);
     void Clear(int clearMode);
-	void SetDrawingStatus(int isDrawing);
+    void SetDrawingStatus(int isDrawing);
     void Dump(void);
-	int Undo(int left, int top, int right, int bottom);
-	int ReDraw(int left, int top, int right, int bottom);
-	void ShowReDraw(int x, int y);
-	void SetPenOrEraserFromMode();
-	void SetEnableEdgeOfPen(bool isEnablePenEdge);
+    int Undo(int left, int top, int right, int bottom);
+    int ReDraw(int left, int top, int right, int bottom);
+    void ShowReDraw(int x, int y);
+    void SetPenOrEraserMode(bool isEraserEnable);
+    void SetStrokesMode(bool isStrokesEnable);
+    list<PointStruct> GetPathList();
+
 protected:
     void Routine() override;
 
@@ -88,9 +94,9 @@ private:
     int pen_old_color;
     int pen_width;
     int pen_old_width;
-	int isDrawing;
-	int pen_mode;
-	bool isEnablePenEdge = false;
+    int isDrawing;
+    bool isEraserEnable = false;
+    bool isStrokesEnable = false;
 };
 
 #define PEN_ALPHA_COLOR 0 //Í¸Ã÷É«

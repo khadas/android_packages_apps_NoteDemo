@@ -42,7 +42,8 @@
 
 using namespace android;
 
-class UITimer : public Worker {
+class UITimer : public Worker
+{
 public:
     UITimer();
     ~UITimer() override;

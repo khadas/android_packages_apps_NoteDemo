@@ -77,37 +77,37 @@ int main()
 
     char command[100];
     while(1) {
-	if (!strcmp(command,"exit"))
-		break;
-	else if (!strcmp(command,"alpha"))
-		paintWorker.SetPenColor(0);
-	else if (!strcmp(command,"black"))
-		paintWorker.SetPenColor(1);
-	else if (!strcmp(command,"white"))
-		paintWorker.SetPenColor(2);
-	else if (!strcmp(command,"dump"))
-		paintWorker.Dump();
-	else if (!strcmp(command,"thick"))
-		paintWorker.SetPenWidth(15);
-	else if (!strcmp(command,"middle"))
-		paintWorker.SetPenWidth(10);
-	else if (!strcmp(command,"fine"))
-		paintWorker.SetPenWidth(4);
-	else if (!strcmp(command,"clr"))
-		paintWorker.Clear(2);
+        if (!strcmp(command,"exit"))
+            break;
+        else if (!strcmp(command,"alpha"))
+            paintWorker.SetPenColor(0);
+        else if (!strcmp(command,"black"))
+            paintWorker.SetPenColor(1);
+        else if (!strcmp(command,"white"))
+            paintWorker.SetPenColor(2);
+        else if (!strcmp(command,"dump"))
+            paintWorker.Dump();
+        else if (!strcmp(command,"thick"))
+            paintWorker.SetPenWidth(15);
+        else if (!strcmp(command,"middle"))
+            paintWorker.SetPenWidth(10);
+        else if (!strcmp(command,"fine"))
+            paintWorker.SetPenWidth(4);
+        else if (!strcmp(command,"clr"))
+            paintWorker.Clear(2);
 
 
-      std::cout<< "Cammand you may use:" << std::endl;
-      std::cout<< "exit:     to stop demo" << std::endl;
-      std::cout<< "alpha:    to set pen color alpha" << std::endl;
-      std::cout<< "black:    to set pen color black" << std::endl;
-      std::cout<< "white:    to set pen color white" << std::endl;
-      std::cout<< "thick:    to draw thick line" << std::endl;
-      std::cout<< "middle:   to draw middle line" << std::endl;
-      std::cout<< "fine:     to draw fine line" << std::endl;
-      std::cout<< "clr:      to clear screen" << std::endl;
-      std::cout<< "dump:     to dump buf store to /data/dump/" << std::endl;
-      std::cin >> command;
+        std::cout<< "Cammand you may use:" << std::endl;
+        std::cout<< "exit:     to stop demo" << std::endl;
+        std::cout<< "alpha:    to set pen color alpha" << std::endl;
+        std::cout<< "black:    to set pen color black" << std::endl;
+        std::cout<< "white:    to set pen color white" << std::endl;
+        std::cout<< "thick:    to draw thick line" << std::endl;
+        std::cout<< "middle:   to draw middle line" << std::endl;
+        std::cout<< "fine:     to draw fine line" << std::endl;
+        std::cout<< "clr:      to clear screen" << std::endl;
+        std::cout<< "dump:     to dump buf store to /data/dump/" << std::endl;
+        std::cin >> command;
     }
 
     paintWorker.ExitPaintWorker();
