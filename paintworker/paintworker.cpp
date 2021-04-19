@@ -239,16 +239,8 @@ int PaintWorker::Undo(int left, int top, int right, int bottom)
 {
     //if(noteVector.size() > 0) {
     if(noteList.size() > 0) {
-        ALOGD("----Undo--noteList.size1:%d \n", noteList.size());
         noteList.pop_back();
-        ALOGD("----Undo--noteList.size2:%d \n", noteList.size());
-        if(noteList.size() <= 0) {
-            ALOGD("----Undo--noteList.size() <= 0");
-            Clear(2);
-            }
-        else {
-            ALOGD("----Undo--noteList.size() > 0");
-            Clear(0);
+        Clear(0);
         list<list<PointStruct>>::iterator itPath;
         list<PointStruct>::iterator itPoint;
         list<PointStruct> list_tmp;
@@ -263,9 +255,7 @@ int PaintWorker::Undo(int left, int top, int right, int bottom)
                 ReDrawPoint(itPoint->x, itPoint->y, itPoint->action);
             }
         }
-        ShowDrawPoint(left, top, right, bottom);
-            }
-        
+        ShowDrawPoint(left, top, right, bottom);        
         return 1;
     } else {
         //ALOGD("----noteVector.size <= 0");
@@ -538,12 +528,12 @@ bool PaintWorker::GetPenConfig(SkPaint *paint)
 void PaintWorker::Clear(int clearMode)
 {
     if(clearMode == 0) {//只清除rga buffer
-        commitWorker.clearScreen(false, false);
+        commitWorker.clearScreen(false);
     } else if(clearMode == 1) {//清空notelist，清除rga_buffer、gray16_buffer
         noteList.clear();
-        commitWorker.clearScreen(true, false);
+        commitWorker.clearScreen(false);
     } else if (clearMode == 2) {//清除rga_buffer、gray16_buffer,送显
-        commitWorker.clearScreen(true, true);
+        commitWorker.clearScreen(true);
     }
 }
 

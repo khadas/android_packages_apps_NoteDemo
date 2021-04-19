@@ -61,7 +61,7 @@ public class MainActivity extends Activity {
             R.drawable.background4, R.drawable.background5, R.drawable.background6,
             R.drawable.background7, R.drawable.background8, R.drawable.background9,
             R.drawable.background10};
-    private int mDrawable = 0;
+    private int mDrawable = -1;
     private static final int CHANGE_BACKGROUND = 0;
     private static final int USB_ATTACHED = 1;
     private BroadcastReceiver mBatInfoReceiver;
@@ -76,13 +76,7 @@ public class MainActivity extends Activity {
             switch (msg.what) {
                 case CHANGE_BACKGROUND:
                     Drawable drawable = (Drawable) msg.obj;
-                    View temp = findViewById(R.id.note_view);
-                    /*Drawable drawable1 = getResources().getDrawable(R.drawable.white);
-                    temp.setBackground(drawable1);*/
-                    //mNativeJNI.native_show_draw_point(mTop, mRight, mBottom, mLeft);
-
-                    temp.setBackground(drawable);
-
+                    mView.setBackground(drawable);
                     break;
                 case USB_ATTACHED:
                     Toast toast = Toast.makeText(mContext, (String)msg.obj, Toast.LENGTH_LONG);
@@ -127,7 +121,7 @@ public class MainActivity extends Activity {
         //设置竖屏
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         mNativeJNI = new NoteJNI(mContext);
-        mBackgroundBtn = (Button) findViewById(R.id.background);
+        /*mBackgroundBtn = (Button) findViewById(R.id.background);
         mBackgroundBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -137,45 +131,24 @@ public class MainActivity extends Activity {
                         if(!buttonLock) {
                             buttonLock = true;
                             //需要在子线程中处理的逻辑
-                            //mNativeJNI.native_clear(1);
-                            //mNativeJNI.native_change_overlay(0);
-                            Log.d(TAG, "mDrawable: " + mDrawable);
+                            //mView.changeBackground();
+                            mDrawable++;
                             Drawable drawable = getResources().getDrawable(mDrawableIDs[mDrawable]);
                             Message changeBGMessage = new Message();
                             changeBGMessage.what = CHANGE_BACKGROUND;
                             changeBGMessage.obj = drawable;
                             handler.sendMessage(changeBGMessage);
-                            /*try {
-                                Thread.sleep(500);
-                            } catch (InterruptedException e) {
-                                e.printStackTrace();
-                            }
-                            String einkMode = getProperty("sys.eink.one_full_mode_timeline", null);
-                            int einkModeInt = (int)einkMode.indexOf(einkMode) + 1;
-                            String einkModeStr = ""+einkModeInt;
-                            Log.d(TAG, "einkModeStr: " + einkModeStr);
-                            setProperty("sys.eink.one_full_mode_timeline",einkModeStr);
-                            View temp = findViewById(R.id.note_view);
-                            temp.postInvalidate();*/
-                            mDrawable++;
                             if(mDrawable >= 10)
                                 mDrawable = 0;
-                            /*try {
-                                Thread.sleep(500);
-                            } catch (InterruptedException e) {
-                                e.printStackTrace();
-                            }
-                            mNativeJNI.native_change_overlay(1);
-                            mNativeJNI.native_show_draw_point(mTop, mRight, mBottom, mLeft);*/
                             buttonLock = false;
                         }
                     }
                 }.start();
             }
-        });
+        });*/
 
-        mRedrawBtn = (Button) findViewById(R.id.redraw);
-        /*mRedrawBtn.setOnClickListener(new View.OnClickListener() {
+        /*mRedrawBtn = (Button) findViewById(R.id.redraw);
+        mRedrawBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
                 new Thread(){
@@ -193,7 +166,7 @@ public class MainActivity extends Activity {
                 }.start();
             }
         });*/
-        mRedrawBtn.setOnClickListener(new View.OnClickListener() {
+        /*mRedrawBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
                 new Thread(){
@@ -208,7 +181,7 @@ public class MainActivity extends Activity {
                     }
                 }.start();
             }
-        });
+        });*/
 
         mCancelBtn = (Button) findViewById(R.id.cancel);
         mCancelBtn.setOnClickListener(new View.OnClickListener() {
@@ -220,7 +193,7 @@ public class MainActivity extends Activity {
         });
 
         mUndoBtn = (Button) findViewById(R.id.undo);
-        /*mUndoBtn.setOnClickListener(new View.OnClickListener() {
+        mUndoBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
                 new Thread(){
@@ -230,36 +203,22 @@ public class MainActivity extends Activity {
                             buttonLock = true;
                             //需要在子线程中处理的逻辑
                             mNativeJNI.native_set_is_drawing(1);
-                            //NoteView.isChangeOverlay = true;
-                            //mView.postInvalidate();
-                            //NoteView.isUndoEnable = true;
+                            mNativeJNI.native_change_overlay(1);
                             mView.unDo();
                             mNativeJNI.native_undo(mTop, mRight, mBottom, mLeft);
-                            //mView.postInvalidate();
-                            //mNativeJNI.native_change_overlay(0);
                             mNativeJNI.native_set_is_drawing(0);
+                            try {
+                                Thread.sleep(300);
+                            } catch (InterruptedException e) {
+                                // TODO Auto-generated catch block
+                                e.printStackTrace();
+                            }
                             buttonLock = false;
                         }
                     }
                 }.start();
             }
-        });*/
-        /*mUndoBtn.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                new Thread(){
-                    @Override
-                    public void run() {
-                        if(!buttonLock) {
-                            buttonLock = true;
-                            //需要在子线程中处理的逻辑
-                            mNativeJNI.native_dump();
-                            buttonLock = false;
-                        }
-                    }
-                }.start();
-            }
-        });*/
+        });
 
         mClearBtn = (Button) findViewById(R.id.clear);
         mClearBtn.setOnClickListener(new View.OnClickListener() {
@@ -294,21 +253,29 @@ public class MainActivity extends Activity {
             public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
                 if(isChecked) {
                     mNativeJNI.native_set_is_drawing(1);
+                    Log.d(TAG, "sleep done: ");
+                    NoteView.isEraserEnable = true;
+                    mNativeJNI.native_eraser(true);
+                    mView.postInvalidate();
                     try {
-                        Thread.sleep(500);
+                        Thread.sleep(800);
                     } catch (InterruptedException e) {
                         // TODO Auto-generated catch block
                         e.printStackTrace();
                     }
-                    Log.d(TAG, "sleep done: ");
                     mNativeJNI.native_set_is_drawing(0);
-                    NoteView.isEraserEnable = true;
-                    mNativeJNI.native_eraser(true);
-                    mView.postInvalidate();
                 } else {
+                    mNativeJNI.native_set_is_drawing(1);
                     NoteView.isEraserEnable = false;
                     mNativeJNI.native_eraser(false);
                     mView.postInvalidate();
+                    try {
+                        Thread.sleep(800);
+                    } catch (InterruptedException e) {
+                        // TODO Auto-generated catch block
+                        e.printStackTrace();
+                    }
+                    mNativeJNI.native_set_is_drawing(0);
                 }
             }
         });

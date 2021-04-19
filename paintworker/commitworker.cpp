@@ -53,9 +53,9 @@ using namespace android;
 
 static pthread_mutex_t win_info_lock;
 static int ebc_fd = -1;
-static bool isChangeBG = false;
 static bool mIsSendBuffer = false;
-static void *rgba_buffer;
+//static void *rgba_buffer;
+//static int *gray16_buffer;
 
 
 void Luma8bit_to_4bit_fix(short int  *src,  char *dst, int w)
@@ -256,10 +256,7 @@ void CommitWorker::Routine()
 
         Rect rect = Rect(buf_info.win_x1, buf_info.win_y1, buf_info.win_x2, buf_info.win_y2);
         Region region = Region(rect);
-        if(isChangeBG)
-            buf_info.epd_mode = EPD_FULL_GC16;
-        else
-            buf_info.epd_mode = EPD_OVERLAY;
+        buf_info.epd_mode = EPD_OVERLAY;
 
 #ifdef SKIA_DRAW_RGB_IMAGE
         rgb888_to_gray2_fix((uint8_t *)(gray16_buffer), (uint8_t *)rgba_buffer, ebc_buf_info.height, ebc_buf_info.width,ebc_buf_info.width,region);
@@ -283,7 +280,7 @@ void CommitWorker::Routine()
 }
 
 
-void CommitWorker::clearScreen(bool isClearGrayBuffer, bool isSendBuffer)
+void CommitWorker::clearScreen(bool isSendBuffer)
 {
     ALOGD("---zc---clearScreen");
 
@@ -293,9 +290,8 @@ void CommitWorker::clearScreen(bool isClearGrayBuffer, bool isSendBuffer)
     memset(rgba_buffer, 0xff, ebc_buf_info.height * ebc_buf_info.width);
 #endif
 
-    if(isClearGrayBuffer) {
-        memset(gray16_buffer, 0xff, ebc_buf_info.height * ebc_buf_info.width >> 1);
-    }
+    memset(gray16_buffer, 0xff, ebc_buf_info.height * ebc_buf_info.width >> 1);
+    
     if(isSendBuffer) {
         struct ebc_buf_info_t buf_info;
 
@@ -319,7 +315,7 @@ void CommitWorker::dump(void)
     ALOGD("dump");
     char value[PROPERTY_VALUE_MAX];
     char data_name[] = "/data/dump/1.bin";
-    char data_name_1[100] = "/data/dump/2.bin";
+    char data_name_1[] = "/data/dump/2.bin";
     //sprintf(data_name,"/data/dump/gray8bit_%d_%d.bin", ebc_buf_info.width, ebc_buf_info.height);
     FILE *file = fopen(data_name, "wb");
     if(NULL == rgba_buffer) 
@@ -333,24 +329,22 @@ void CommitWorker::dump(void)
         fclose(file);
     } 
     ////sprintf(data_name,"/data/dump/gray4bit_%d_%d.bin", ebc_buf_info.width, ebc_buf_info.height);
-    //file = fopen(data_name_1, "wb+");
-    //if (file) {
-        //fwrite(gray16_buffer, ebc_buf_info.height * ebc_buf_info.width >> 1, 1, file);
-        //fclose(file);
-    //}
+    file = fopen(data_name_1, "wb+");
+    if (file) {
+       fwrite(gray16_buffer, 1872 * 1404 / 2 , 1, file);
+        fclose(file);
+    }
 }
 
 void CommitWorker::changeOverlay(bool isEnableOverlay)
 {
     if(isEnableOverlay) {
         ALOGD("true \n");
-        isChangeBG = false;
         if(ioctl(ebc_fd, EBC_ENABLE_OVERLAY, NULL) != 0) {
             ALOGE("ENABLE_EBC_OVERLAY failed\n");
         }
     } else {
         ALOGD("false \n");
-        isChangeBG = false;
         if(ioctl(ebc_fd, EBC_DISABLE_OVERLAY, NULL) != 0) {
             ALOGE("DISABLE_EBC_OVERLAY failed\n");
         }

@@ -8,6 +8,8 @@ import android.graphics.Paint;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffXfermode;
 import android.graphics.Rect;
+import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.os.Message;
 import android.util.AttributeSet;
@@ -28,6 +30,13 @@ public class NoteView extends View {
     private static final int ERASER_WIDTH_DEFAULT = 40;
     private static Context mContext;
     private static NoteJNI mNativeJNI;
+
+    /*private int[] mDrawableIDs = {R.drawable.background1, R.drawable.background2, R.drawable.background3,
+            R.drawable.background4, R.drawable.background5, R.drawable.background6,
+            R.drawable.background7, R.drawable.background8, R.drawable.background9,
+            R.drawable.background10};
+    private int mDrawable = 0;*/
+
     private Canvas mCanvas = null;
     private static Bitmap mBitmap =null; //绘制当前页面使用
     private Bitmap mNullBitmap = null;
@@ -65,6 +74,7 @@ public class NoteView extends View {
         mContext = context;
 		Log.d(TAG, "NoteView2");
         initView();
+        initBitmap();
     }
 
     @Override
@@ -99,22 +109,6 @@ public class NoteView extends View {
     }
 
     private void initView() {
-        if (mBitmap == null) {
-            Log.d(TAG, "mBitmap is null");
-            mBitmap = Bitmap.createBitmap(1404, 1622,
-                    Bitmap.Config.ARGB_8888);
-        }
-        //空Bitmap
-        if (mNullBitmap == null) {
-            Log.d(TAG, "mNullBitmap is null");
-            mNullBitmap = Bitmap.createBitmap(1404, 1622,
-                    Bitmap.Config.ARGB_8888);
-        }
-        if (mCanvas == null) {
-            Log.d(TAG, "mCanvas == null");
-            mCanvas = new Canvas();
-            mCanvas.setBitmap(mBitmap);
-        }
         //画笔
         mPaint = new Paint();
         mPaint.setStyle(Paint.Style.STROKE);
@@ -152,6 +146,30 @@ public class NoteView extends View {
         mPenThread = new PenThread();
     }
 
+    private void initBitmap() {
+        //createBGBitmap();
+        createNoteBitamp();
+    }
+
+    private void createNoteBitamp() {
+        if (mBitmap == null) {
+            Log.d(TAG, "mBitmap is null");
+            mBitmap = Bitmap.createBitmap(1404, 1622,
+                    Bitmap.Config.ARGB_8888);
+        }
+        //空Bitmap
+        if (mNullBitmap == null) {
+            Log.d(TAG, "mNullBitmap is null");
+            mNullBitmap = Bitmap.createBitmap(1404, 1622,
+                    Bitmap.Config.ARGB_8888);
+        }
+        if (mCanvas == null) {
+            Log.d(TAG, "mCanvas == null");
+            mCanvas = new Canvas();
+            mCanvas.setBitmap(mBitmap);
+        }
+    }
+
     /*
      * 初始化jni相关
      * 参数 rect:View边界距离屏幕的距离值px
@@ -173,6 +191,7 @@ public class NoteView extends View {
         mViewRect = rect;
         mViewWidth = mViewRect.left - mViewRect.right;
         mViewHeight = mViewRect.bottom - mViewRect.top;
+        //initBitmap();
         int initStatus = mNativeJNI.init(rect);
         mNativeJNI.setPointHandler(mPointHandler);
         mPenThread.start();
@@ -327,29 +346,33 @@ public class NoteView extends View {
     }
 
     public void unDo() {
-        Log.d(TAG, "mNoteList.size2: " + mNoteList.size());
         if (mNoteList.size() > 0) {
             //把最后一条线段数据添加到mRevokeNoteList中
             mRevokeNoteList.add(mNoteList.get(mNoteList.size() - 1));
             //mNoteList删除最后一条数据
             mNoteList.remove(mNoteList.size() - 1);
             mBitmap.eraseColor(Color.WHITE);
-            //mBitmap = Bitmap.createBitmap(1404, 1622,
-                    //Bitmap.Config.ARGB_8888);
-            //mCanvas.setBitmap(mBitmap);
-            Log.d(TAG, "mNoteList.size3: " + mNoteList.size());
+            postInvalidate();
+            try {
+                Thread.sleep(300);
+            } catch (InterruptedException e) {
+                // TODO Auto-generated catch block
+                e.printStackTrace();
+            }
             //遍历删除后的mNoteList
             for(ArrayList<PointStruct> list : mNoteList) {
                 for(PointStruct pointStruct : list) {
                     //Log.d(TAG, "pointStruct.x: " + pointStruct.x + ",pointStruct.y:" + pointStruct.y
                             //+ ",pointStruct.action:" + pointStruct.action);
                     drawPoint(pointStruct);
-                    //isChangeOverlay = true;
-                    postInvalidate();
                 }
             }
         } else {
             Log.d(TAG, "mNoteList.size <= 0 ");
         }
+    }
+
+    public void changeBackground() {
+
     }
 }

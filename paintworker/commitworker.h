@@ -176,7 +176,7 @@ public:
     void set_first_win_info();
     void init_draw_win_info(int x1, int y1, int x2, int y2);
     void setPenWidth(int width);
-    void clearScreen(bool isClearGrayBuffer, bool isSendBuffer);
+    void clearScreen(bool isSendBuffer);
     void dump(void);
     void changeOverlay(bool isEnableOverlay);
     void setIsSendBuffer(bool isSendBuffer);
@@ -191,7 +191,7 @@ private:
 
     void *ebc_buffer_base = NULL;
     struct ebc_buf_info_t ebc_buf_info;
-    //void *rgba_buffer;
+    void *rgba_buffer;
     int *gray16_buffer;
     win_coordinate win_info;
     int last_x = 0;

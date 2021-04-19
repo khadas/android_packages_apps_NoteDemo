@@ -13,21 +13,21 @@
         android:orientation="horizontal"
         android:paddingTop="4dp">
 
-        <Button
+        <!--<Button
             android:id="@+id/background"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:background="@drawable/btn_select"
-            android:text="背景" />
+            android:text="背景" />-->
 
-        <Button
+        <!--<Button
             android:id="@+id/redraw"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:background="@drawable/btn_select"
-            android:text="回放" />
+            android:text="回放" />-->
 
         <Button
             android:id="@+id/clear"
@@ -45,42 +45,20 @@
             android:background="@drawable/btn_select"
             android:text="UnDo" />
 
-        <!--        <Button
-                    android:id="@+id/pen_width"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:background="@drawable/btn_select"
-                    android:text="宽度3" />
-
-                <Button
-                    android:id="@+id/eraser_width"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:background="@drawable/btn_select"
-                    android:text="橡皮宽15" />
-
-                <CheckBox
-                    android:id="@+id/strokes"
-                    android:layout_width="65dp"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/btn_select"
-                    android:text="笔锋" />-->
         <CheckBox
             android:id="@+id/strokes"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="@drawable/btn_select"
             android:textColor="@android:color/black"
+            android:background="@drawable/btn_select"
             android:text="笔锋" />
 
         <CheckBox
             android:id="@+id/eraser"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="@drawable/btn_select"
             android:textColor="@android:color/black"
+            android:background="@drawable/btn_select"
             android:text="橡皮擦" />
 
         <Button
