@@ -13,21 +13,21 @@
         android:orientation="horizontal"
         android:paddingTop="4dp">
 
-        <!--<Button
+        <Button
             android:id="@+id/background"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:background="@drawable/btn_select"
-            android:text="背景" />-->
+            android:text="背景" />
 
-        <!--<Button
-            android:id="@+id/redraw"
+        <Button
+            android:id="@+id/dump"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:background="@drawable/btn_select"
-            android:text="回放" />-->
+            android:text="dump" />
 
         <Button
             android:id="@+id/clear"

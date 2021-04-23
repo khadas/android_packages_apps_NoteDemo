@@ -191,8 +191,8 @@ private:
 
     void *ebc_buffer_base = NULL;
     struct ebc_buf_info_t ebc_buf_info;
-    void *rgba_buffer;
-    int *gray16_buffer;
+    //void *rgba_buffer;
+    //int *gray16_buffer;
     win_coordinate win_info;
     int last_x = 0;
     int last_y = 0;

@@ -67,7 +67,7 @@ public:
     bool GetPenConfig(SkPaint  *paint);
     void *Get_path_buffer();
     void ExitPaintWorker();
-    void ReDrawPoint(int x, int y, int action);
+    void ReDrawPoint(int x, int y, int action, int penWidth, bool isEraserEnable, bool isStrokesEnable);
     void ShowDrawPoint(int left, int top, int right, int bottom);
     void SetPenColor(int color);
     void SetPenWidth(int width);
@@ -90,10 +90,10 @@ private:
     void *rgba_buffer;
     //CommitWorker çº¿ç¨‹ç±»
     CommitWorker commitWorker;
-    int pen_color;
-    int pen_old_color;
-    int pen_width;
-    int pen_old_width;
+    //int pen_color;
+    //int pen_old_color;
+    //int pen_width;
+    //int pen_old_width;
     int isDrawing;
     bool isEraserEnable = false;
     bool isStrokesEnable = false;

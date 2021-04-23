@@ -38,7 +38,7 @@ public class MainActivity extends Activity {
     public static NoteView mView;
     private Button mBackgroundBtn;
     private Button mCancelBtn;
-    private Button mRedrawBtn;
+    private Button mDumpBtn;
     private Button mUndoBtn;
     private Button mClearBtn;
     private CheckBox mStrokesCheck;
@@ -121,7 +121,7 @@ public class MainActivity extends Activity {
         //设置竖屏
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         mNativeJNI = new NoteJNI(mContext);
-        /*mBackgroundBtn = (Button) findViewById(R.id.background);
+        mBackgroundBtn = (Button) findViewById(R.id.background);
         mBackgroundBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -138,17 +138,17 @@ public class MainActivity extends Activity {
                             changeBGMessage.what = CHANGE_BACKGROUND;
                             changeBGMessage.obj = drawable;
                             handler.sendMessage(changeBGMessage);
-                            if(mDrawable >= 10)
+                            if(mDrawable >= 9)
                                 mDrawable = 0;
                             buttonLock = false;
                         }
                     }
                 }.start();
             }
-        });*/
+        });
 
-        /*mRedrawBtn = (Button) findViewById(R.id.redraw);
-        mRedrawBtn.setOnClickListener(new View.OnClickListener() {
+        mDumpBtn = (Button) findViewById(R.id.dump);
+        /*mRedrawBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
                 new Thread(){
@@ -166,7 +166,7 @@ public class MainActivity extends Activity {
                 }.start();
             }
         });*/
-        /*mRedrawBtn.setOnClickListener(new View.OnClickListener() {
+        mDumpBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
                 new Thread(){
@@ -181,7 +181,7 @@ public class MainActivity extends Activity {
                     }
                 }.start();
             }
-        });*/
+        });
 
         mCancelBtn = (Button) findViewById(R.id.cancel);
         mCancelBtn.setOnClickListener(new View.OnClickListener() {
@@ -281,14 +281,10 @@ public class MainActivity extends Activity {
         });
 
         mView = (NoteView) findViewById(R.id.note_view);
-        Log.d(TAG, "getHeight: " + mView.getHeight());
-
         DisplayMetrics metrics = new DisplayMetrics();
         metrics = getApplicationContext().getResources().getDisplayMetrics();
         mScreenW = metrics.widthPixels;
         mScreenH = metrics.heightPixels;
-        Log.d(TAG, "mScreenW: " + mScreenW);
-        Log.d(TAG, "mScreenH: " + mScreenH);
         mHandler = new Handler();
         mHandler.postDelayed(mRunnable, 100);
         IntentFilter filter = new IntentFilter();
@@ -306,9 +302,9 @@ public class MainActivity extends Activity {
         mBatInfoReceiver = new BroadcastReceiver() {
             @Override
             public void onReceive(Context context, Intent intent) {
-                Log.d(TAG, "onReceive");
+                //Log.d(TAG, "onReceive");
                 String action = intent.getAction();
-                Log.d(TAG, "action: " + action);
+                //Log.d(TAG, "action: " + action);
                 if (Intent.ACTION_SCREEN_ON.equals(action)) {
                     Log.d(TAG, "screen on");
                 } else if (Intent.ACTION_SCREEN_OFF.equals(action)) {
@@ -317,7 +313,7 @@ public class MainActivity extends Activity {
                     Log.d(TAG, "screen unlock");
                 } else if (Intent.ACTION_CLOSE_SYSTEM_DIALOGS.equals(action)) {
                     Log.d(TAG, "Home,Task");
-                    mNativeJNI.native_clear(1);
+                    //mNativeJNI.native_clear(1);
                     mView.postInvalidate();
                 } /*else if (ACTION_USB_STATE.equals(action)) {
                     mConnectStatus = intent.getExtras().getBoolean("connected");
@@ -346,7 +342,6 @@ public class MainActivity extends Activity {
                 }*/
             }
         };
-        Log.d(TAG, "registerReceiver");
         registerReceiver(mBatInfoReceiver, filter);
     }
 

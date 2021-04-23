@@ -53,7 +53,6 @@ public class NoteView extends View {
     private PenThread mPenThread;
     private int mCount = 0;
     private int mSize = 0;
-    private Rect mViewRect;
     public static int mViewWidth;
     public static int mViewHeight;
     private static Timer mTimer;
@@ -74,23 +73,24 @@ public class NoteView extends View {
         mContext = context;
 		Log.d(TAG, "NoteView2");
         initView();
-        initBitmap();
     }
 
     @Override
     protected void onDraw(android.graphics.Canvas canvas) {
         super.onDraw(canvas);
         Log.d(TAG, "isChangeOverlay: " + isChangeOverlay + ",isEraserEnable: " + isEraserEnable);
-        if (isEraserEnable) {
-            canvas.drawBitmap(mNullBitmap, 0, 0, null);
-            isUndoEnable = false;
-        } else {
-            canvas.drawBitmap(mBitmap, 0, 0, null);
-        }
-        if (isChangeOverlay && !isEraserEnable) {
-            Log.d(TAG, "change overlay: ");
-            mNativeJNI.native_change_overlay(0);
-            isChangeOverlay = false;
+        if(mBitmap != null && mNullBitmap != null) {
+            if (isEraserEnable) {
+                canvas.drawBitmap(mNullBitmap, 0, 0, null);
+                isUndoEnable = false;
+            } else {
+                canvas.drawBitmap(mBitmap, 0, 0, null);
+            }
+            if (isChangeOverlay && !isEraserEnable) {
+                Log.d(TAG, "change overlay: ");
+                mNativeJNI.native_change_overlay(0);
+                isChangeOverlay = false;
+            }
         }
     }
 
@@ -153,18 +153,13 @@ public class NoteView extends View {
 
     private void createNoteBitamp() {
         if (mBitmap == null) {
-            Log.d(TAG, "mBitmap is null");
-            mBitmap = Bitmap.createBitmap(1404, 1622,
-                    Bitmap.Config.ARGB_8888);
+            mBitmap = Bitmap.createBitmap(mViewWidth, mViewHeight, Bitmap.Config.ARGB_8888);
         }
         //空Bitmap
         if (mNullBitmap == null) {
-            Log.d(TAG, "mNullBitmap is null");
-            mNullBitmap = Bitmap.createBitmap(1404, 1622,
-                    Bitmap.Config.ARGB_8888);
+            mNullBitmap = Bitmap.createBitmap(mViewWidth, mViewHeight, Bitmap.Config.ARGB_8888);
         }
         if (mCanvas == null) {
-            Log.d(TAG, "mCanvas == null");
             mCanvas = new Canvas();
             mCanvas.setBitmap(mBitmap);
         }
@@ -188,10 +183,9 @@ public class NoteView extends View {
         if(mNoteList != null) {
             mNoteList.clear();
         }
-        mViewRect = rect;
-        mViewWidth = mViewRect.left - mViewRect.right;
-        mViewHeight = mViewRect.bottom - mViewRect.top;
-        //initBitmap();
+        mViewWidth = getWidth();
+        mViewHeight = getHeight();
+        initBitmap();
         int initStatus = mNativeJNI.init(rect);
         mNativeJNI.setPointHandler(mPointHandler);
         mPenThread.start();
@@ -236,21 +230,18 @@ public class NoteView extends View {
             }
         } else if (pointStruct.action == PointStruct.ACTION_MOVE) {
             if (!(mLastX == 0 && mLastY == 0)) {
-                if (isEraserEnable) {
-                    mCanvas.drawLine(pointStruct.x, pointStruct.y, mLastX, mLastY, mEraserPaint);
-                } else if(isStrokesEnable) {
-                    if (pointStruct.pressedValue <= 2000) {
-                        mStrokesPaint.setStrokeWidth(1);
-                    } else if (pointStruct.pressedValue > 2000 && pointStruct.pressedValue <= 3200) {
-                        mStrokesPaint.setStrokeWidth((float) (ceil((pointStruct.pressedValue - 2000) / 300) + 1));
-                    } else if (pointStruct.pressedValue > 3200) {
-                        mStrokesPaint.setStrokeWidth((float) (ceil((pointStruct.pressedValue - 3200) / 200) + 5));
+                if (!pointStruct.eraserEnable) {
+                    if(!pointStruct.strokesEnable) {
+                        //Log.d(TAG, "pointStruct.x: " + pointStruct.x + ",pointStruct.y:" + pointStruct.y
+                        //+ ",pointStruct.action:" + pointStruct.action);
+                        mCanvas.drawLine(pointStruct.x, pointStruct.y, mLastX, mLastY, mPaint);
+                    } else {
+                        //Log.d(TAG, "pointStruct.strokesEnable:" + pointStruct.strokesEnable);
+                        mStrokesPaint.setStrokeWidth(pointStruct.penWidth);
+                        mCanvas.drawLine(pointStruct.x, pointStruct.y, mLastX, mLastY, mStrokesPaint);
                     }
-                    mCanvas.drawLine(pointStruct.x, pointStruct.y, mLastX, mLastY, mStrokesPaint);
                 } else {
-                    //Log.d(TAG, "pointStruct.x: " + pointStruct.x + ",pointStruct.y:" + pointStruct.y
-                            //+ ",pointStruct.action:" + pointStruct.action);
-                    mCanvas.drawLine(pointStruct.x, pointStruct.y, mLastX, mLastY, mPaint);
+                    mCanvas.drawLine(pointStruct.x, pointStruct.y, mLastX, mLastY, mEraserPaint);
                 }
             }
             mLastX = pointStruct.x;
@@ -346,15 +337,17 @@ public class NoteView extends View {
     }
 
     public void unDo() {
+        Log.d(TAG, "mNoteList.size1(): " + mNoteList.size());
         if (mNoteList.size() > 0) {
             //把最后一条线段数据添加到mRevokeNoteList中
             mRevokeNoteList.add(mNoteList.get(mNoteList.size() - 1));
             //mNoteList删除最后一条数据
             mNoteList.remove(mNoteList.size() - 1);
-            mBitmap.eraseColor(Color.WHITE);
+            Log.d(TAG, "mNoteList.size2(): " + mNoteList.size());
+            mBitmap.eraseColor(Color.TRANSPARENT);
             postInvalidate();
             try {
-                Thread.sleep(300);
+                Thread.sleep(500);
             } catch (InterruptedException e) {
                 // TODO Auto-generated catch block
                 e.printStackTrace();
@@ -372,7 +365,4 @@ public class NoteView extends View {
         }
     }
 
-    public void changeBackground() {
-
-    }
 }

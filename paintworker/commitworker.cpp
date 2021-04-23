@@ -54,8 +54,8 @@ using namespace android;
 static pthread_mutex_t win_info_lock;
 static int ebc_fd = -1;
 static bool mIsSendBuffer = false;
-//static void *rgba_buffer;
-//static int *gray16_buffer;
+static void *rgba_buffer;
+static int *gray16_buffer;
 
 
 void Luma8bit_to_4bit_fix(short int  *src,  char *dst, int w)

@@ -78,7 +78,9 @@ static unsigned int ERASER_WIDTH = 40;//橡皮擦宽度
 
 static SkBitmap bitmap;
 static SkCanvas *canvas;
-static SkPaint paint;
+static SkPaint mPaint;
+static SkPaint mEraserPaint;
+static SkPaint mStrokesPaint;
 static float XScale = 0.089;//0.999;//0.089;//0.059;//depend on pen device
 static float YScale = 0.089;//0.999;//0.089;//0.059;
 
@@ -118,18 +120,32 @@ PaintWorker::~PaintWorker()
 int PaintWorker::Init(int left, int top, int right, int bottom)
 {
 
-    ALOGI("PaintThread struct \n");
+    ALOGD("---zc---Init left:%d,top:%d,right:%d,bottom:%d", left, top, right, bottom);
 
-    pen_width = 4;
-    pen_old_width = 4;
-
-    paint.setARGB(255, 0, 0, 0);
-    paint.setStyle(SkPaint::kStroke_Style);
-    //paint.setAntiAlias(true);
-    paint.setStrokeWidth(pen_width);
-    paint.setStrokeCap(SkPaint::kRound_Cap); //kRound_Cap
-    pen_color = PEN_BLACK_COLOR;
-    pen_old_color = PEN_BLACK_COLOR;
+    //画笔
+    mPaint.setARGB(255, 0, 0, 0);
+    mPaint.setStyle(SkPaint::kStroke_Style);
+    mPaint.setAntiAlias(true);
+    mPaint.setDither(true);
+    mPaint.setStrokeWidth(PEN_WIDTH);
+    mPaint.setStrokeCap(SkPaint::kRound_Cap);
+    mPaint.setStrokeJoin(SkPaint::kRound_Join);
+    //橡皮擦
+    mEraserPaint.setARGB(255, 255, 255, 255);
+    mEraserPaint.setStyle(SkPaint::kStroke_Style);
+    mEraserPaint.setAntiAlias(true);
+    mEraserPaint.setDither(true);
+    mEraserPaint.setStrokeWidth(ERASER_WIDTH);
+    mEraserPaint.setStrokeCap(SkPaint::kRound_Cap);
+    mEraserPaint.setStrokeJoin(SkPaint::kRound_Join);
+    //笔锋
+    mStrokesPaint.setARGB(255, 0, 0, 0);
+    mStrokesPaint.setStyle(SkPaint::kStroke_Style);
+    mStrokesPaint.setAntiAlias(true);
+    mStrokesPaint.setDither(true);
+    mStrokesPaint.setStrokeWidth(PEN_WIDTH);
+    mStrokesPaint.setStrokeCap(SkPaint::kRound_Cap);
+    mStrokesPaint.setStrokeJoin(SkPaint::kRound_Join);
 
     if (init_getevent() != 0) {
         ALOGD("error: PaintWorker did not work!\n");
@@ -166,7 +182,7 @@ int PaintWorker::Init(int left, int top, int right, int bottom)
     commitWorker.Init();
 
     commitWorker.set_path_buffer(rgba_buffer);
-    commitWorker.setPenWidth(pen_width);
+    commitWorker.setPenWidth(PEN_WIDTH);
     canvas = new SkCanvas(bitmap);
     if(NULL != canvas )
         ALOGD("---canvas exist\n");
@@ -196,24 +212,34 @@ void PaintWorker::ExitPaintWorker()
     Exit();
 }
 
-void PaintWorker::ReDrawPoint(int x, int y, int action)
+void PaintWorker::ReDrawPoint(int x, int y, int action, int penWidth, bool EraserEnable, bool StrokesEnable)
 {
     //ALOGD("---start ReDraw -lastX=%d--lastY=%d--x=%d--y=%d--action=%d \n", RelastX, RelastY, x, y, action);
-    if(action == 0 && !startDrawPoint) {
-        //ALOGD("---set startDrawPoint is true -lastX=%d--lastY=%d--x=%d--y=%d--action=%d \n", RelastX, RelastY, x, y, action);
-        startDrawPoint = true;
-    } else if(action == 2 && startDrawPoint && x != 0 && y!= 0) {
-        //ALOGD("---start RedrawPoint -lastX=%d--lastY=%d--x=%d--y=%d--action=%d \n", RelastX, RelastY, x, y, action);
-        canvas->drawPoint(x, y, paint);
+    if(action == ACTION_DOWN) {
+    } else if(action == ACTION_MOVE) {
+        if(!(RelastX == 0 && RelastY == 0)) {
+            if(!EraserEnable) {
+                if(!StrokesEnable) {
+                    commitWorker.setPenWidth(penWidth);
+                    canvas->drawLine(RelastX, RelastY, x, y, mPaint);
+                } else {
+                    commitWorker.setPenWidth(penWidth);
+                    mStrokesPaint.setStrokeWidth(penWidth);
+                    canvas->drawLine(RelastX, RelastY, x, y, mStrokesPaint);
+                }
+            }  else {
+                commitWorker.setPenWidth(penWidth);
+                canvas->drawLine(RelastX, RelastY, x, y, mEraserPaint);
+            }
+        }
         RelastX = x;
         RelastY = y;
-        startDrawPoint = false;
-    } else if (action == 2 && !startDrawPoint && RelastX != 0 && RelastY != 0 && x != 0 && y!= 0) {
-        //ALOGD("---start RedrawLine -lastX=%d--lastY=%d--x=%d--y=%d--action=%d \n", RelastX, RelastY, x, y, action);
-        canvas->drawLine(RelastX, RelastY, x, y, paint);
-        RelastX = x;
-        RelastY = y;
+    } else if (action == ACTION_UP) {
+        RelastX = 0;
+        RelastY = 0;
     }
+
+
 }
 
 void PaintWorker::ShowDrawPoint(int left, int top, int right, int bottom)
@@ -237,7 +263,6 @@ void PaintWorker::ShowReDraw(int x, int y)
  */
 int PaintWorker::Undo(int left, int top, int right, int bottom)
 {
-    //if(noteVector.size() > 0) {
     if(noteList.size() > 0) {
         noteList.pop_back();
         Clear(0);
@@ -249,16 +274,14 @@ int PaintWorker::Undo(int left, int top, int right, int bottom)
             for (itPoint = list_tmp.begin(); itPoint != list_tmp.end(); itPoint++) {
                 //ALOGD("----Undo--x:%d,y:%d,m_pressed_value:%d,penColor:%d,penWidth:%d,action:%d \n",
                 //itPoint->x, itPoint->y, itPoint->m_pressed_value, itPoint->penColor, itPoint->penWidth, itPoint->action);
-                pen_color = itPoint->penColor;
-                pen_width = itPoint->penWidth;
-                GetPenConfig(&paint);
-                ReDrawPoint(itPoint->x, itPoint->y, itPoint->action);
+                ReDrawPoint(itPoint->x, itPoint->y, itPoint->action, itPoint->penWidth,
+                            itPoint->eraserEnable, itPoint->strokesEnable);
             }
         }
-        ShowDrawPoint(left, top, right, bottom);        
+        ShowDrawPoint(left, top, right, bottom);
         return 1;
     } else {
-        //ALOGD("----noteVector.size <= 0");
+        //ALOGD("----noteList.size <= 0");
         return 0;
     }
 }
@@ -271,7 +294,7 @@ int PaintWorker::Undo(int left, int top, int right, int bottom)
  * 遍历noteVector，边画边送驱动，画完后作10ms的延时避免送驱动未完成即有新的不同颜色笔记画入导致BUG，
  * 完成回放，同时重设penWidth，penColor。
  */
-int PaintWorker::ReDraw(int left, int top, int right, int bottom)
+/*int PaintWorker::ReDraw(int left, int top, int right, int bottom)
 {
     //if(noteVector.size() > 0) {
     if(noteList.size() > 0) {
@@ -304,7 +327,7 @@ int PaintWorker::ReDraw(int left, int top, int right, int bottom)
         //ALOGD("----ReDraw--noteVector.size <= 0");
         return 0;
     }
-}
+}*/
 
 
 void PaintWorker::Routine()
@@ -340,29 +363,23 @@ void PaintWorker::Routine()
             if(x > 154 && x < 1776) {
                 lastX = 0;
                 lastY = 0;
-                //noteVector.push_back(pathVector);
+                PointStruct point;
+                point.x = x;
+                point.y = y;
+                point.pressedValue = m_pressed_value;
+                point.penColor = PEN_BLACK_COLOR;
+                point.penWidth = PEN_WIDTH;
+                point.action = ACTION_UP;
+                point.eraserEnable = isEraserEnable;
+                point.strokesEnable = isStrokesEnable;
+                pathList.push_back(point);
                 noteList.push_back(pathList);
-                sendWritingDataToJava(x, y, m_pressed_value, pen_color, pen_width,
+                sendWritingDataToJava(x, y, m_pressed_value, PEN_BLACK_COLOR, PEN_WIDTH,
                                       ACTION_UP, isEraserEnable, isStrokesEnable);
-                //sendUpActionToJava();
-                //sendEMREventToJava();
-                //usleep(100000);
-                //commitWorker.changeOverlay(false);
-                //ALOGD("--a--noteVector.size:%d \n",noteVector.size());
                 //ALOGD("---up--- x:%d,y:%d", x, y);
             } else {
                 ALOGD("--a-outside---");
                 return;
-            }
-        }
-
-
-        if ( e.type == EV_KEY && e.code == BTN_TOOL_PEN && e.value == 0) {
-            if(isTouch) {
-                //ALOGD("---zc---up");
-                sendWritingDataToJava(x, y, m_pressed_value, pen_color, pen_width,
-                                      ACTION_TOOL_UP, isEraserEnable, isStrokesEnable);
-                isTouch = false;
             }
         }
 
@@ -371,81 +388,93 @@ void PaintWorker::Routine()
         */
         if (e.type == EV_KEY && e.code == BTN_TOUCH && e.value == 1) {
             isTouch = true;
-            //ALOGD("---zc--- startoverlay1 ");
             commitWorker.changeOverlay(true);
-            //ALOGD("---zc--- startoverlay2 ");
             isPen = true;
-            //GetPenConfig(&paint);
-            //pathVector.clear();
-            //ALOGD("---start drawline -lastX=%d--lastY=%d--x=%d--y=%d \n",lastX,lastY,x,y);
-            //if(!(x == 0 && y == 0)) {
-            //canvas->drawPoint(x, y, paint);
-            //commitWorker.set_win_info(x, y);
-            //}
             pathList.clear();
             PointStruct point;
             point.x = x;
             point.y = y;
             point.pressedValue = m_pressed_value;
-            point.penColor = pen_color;
-            point.penWidth = pen_width;
+            point.penColor = PEN_BLACK_COLOR;
+            point.penWidth = PEN_WIDTH;
             point.action = ACTION_DOWN;
             point.eraserEnable = isEraserEnable;
             point.strokesEnable = isStrokesEnable;
-            //pathVector.push_back(point);
             pathList.push_back(point);
-            //ALOGD("---start sendEMREventToJava");
-            sendWritingDataToJava(x, y, m_pressed_value, pen_color, pen_width,
-                                  ACTION_DOWN, isEraserEnable, isStrokesEnable);
+            sendWritingDataToJava(point.x, point.y, point.pressedValue, point.penColor,
+                                  point.penWidth,point.action, point.eraserEnable, point.strokesEnable);
             //ALOGD("---down--- x:%d,y:%d", x, y);
-            //ALOGD("---end sendEMREventToJava");
-            //ALOGD("--a--pathVector.size:%d \n",pathVector.size());
-            //ALOGD("--a-down,ispen =%d---\n",isPen);
         }
 
         /*
         *  the action of point is move
         */
         if (e.type == EV_SYN) {
-            //ALOGD("---lastX=%d--lastY=%d\n", lastX, lastY);
             if(isPen) { //touchscreen or pen and touch
                 if (x>=win_x1 && x<=win_x2 && y>=win_y1 && y<=win_y2) {
                     //ALOGD("---start drawline -lastX=%d--lastY=%d--x=%d--y=%d \n",lastX,lastY,x,y);
-                    if(isStrokesEnable && !isEraserEnable) {
-                        if (m_pressed_value <= 2000) {
-                            pen_width = 1;
-                        } else if (m_pressed_value > 2000 && m_pressed_value <= 3200) {
-                            pen_width = ceil((m_pressed_value - 2000) / 300) + 1;
-                        } else if (m_pressed_value > 3200) {
-                            pen_width = ceil((m_pressed_value - 3200) / 200) + 5;
-                        }
-                    }
-                    GetPenConfig(&paint);
                     if(lastX != 0 || lastY != 0) {
-                        canvas->drawLine(lastX, lastY, x, y, paint);
-                        //ALOGD("---start drawline -lastX=%d--lastY=%d--x=%d--y=%d \n",lastX,lastY,x,y);
-                        commitWorker.set_win_info(x, y);
                         PointStruct point;
-                        point.x = x;
-                        point.y = y;
-                        point.pressedValue = m_pressed_value;
-                        point.penColor = pen_color;
-                        point.penWidth = pen_width;
-                        point.action = ACTION_MOVE;
-                        point.eraserEnable = isEraserEnable;
-                        point.strokesEnable = isStrokesEnable;
-                        //pathVector.push_back(point);
+                        if(!isEraserEnable) {
+                            if(!isStrokesEnable) {
+                                //ALOGD("---start drawline -lastX=%d--lastY=%d--x=%d--y=%d \n",lastX,lastY,x,y);
+                                commitWorker.setPenWidth(PEN_WIDTH);
+                                canvas->drawLine(lastX, lastY, x, y, mPaint);
+                                commitWorker.set_win_info(x, y);
+                                if (x != lastX || y != lastY)
+                                    commitWorker.Signal();
+                                point.x = x;
+                                point.y = y;
+                                point.pressedValue = m_pressed_value;
+                                point.penColor = PEN_BLACK_COLOR;
+                                point.penWidth = PEN_WIDTH;
+                                point.action = ACTION_MOVE;
+                                point.eraserEnable = isEraserEnable;
+                                point.strokesEnable = isStrokesEnable;
+                            } else {
+                                int pen_width = 4;
+                                if (m_pressed_value <= 2000) {
+                                    pen_width = 1;
+                                } else if (m_pressed_value > 2000 && m_pressed_value <= 3200) {
+                                    pen_width = ceil((m_pressed_value - 2000) / 300) + 1;
+                                } else if (m_pressed_value > 3200) {
+                                    pen_width = ceil((m_pressed_value - 3200) / 200) + 5;
+                                }
+                                //ALOGD("---start drawline -lastX=%d--lastY=%d--x=%d--y=%d \n",lastX,lastY,x,y);
+                                commitWorker.setPenWidth(pen_width);
+                                mStrokesPaint.setStrokeWidth(pen_width);
+                                canvas->drawLine(lastX, lastY, x, y, mStrokesPaint);
+                                commitWorker.set_win_info(x, y);
+                                if (x != lastX || y != lastY)
+                                    commitWorker.Signal();
+                                point.x = x;
+                                point.y = y;
+                                point.pressedValue = m_pressed_value;
+                                point.penColor = PEN_BLACK_COLOR;
+                                point.penWidth = pen_width;
+                                point.action = ACTION_MOVE;
+                                point.eraserEnable = isEraserEnable;
+                                point.strokesEnable = isStrokesEnable;
+                            }
+
+                        } else {
+                            commitWorker.setPenWidth(ERASER_WIDTH);
+                            canvas->drawLine(lastX, lastY, x, y, mEraserPaint);
+                            commitWorker.set_win_info(x, y);
+                            if (x != lastX || y != lastY)
+                                commitWorker.Signal();
+                            point.x = x;
+                            point.y = y;
+                            point.pressedValue = m_pressed_value;
+                            point.penColor = PEN_ALPHA_COLOR;
+                            point.penWidth = ERASER_WIDTH;
+                            point.action = ACTION_MOVE;
+                            point.eraserEnable = isEraserEnable;
+                            point.strokesEnable = isStrokesEnable;
+                        }
                         pathList.push_back(point);
-                        //ALOGD("---start sendEMREventToJava");
-                        sendWritingDataToJava(x, y, m_pressed_value, pen_color, pen_width,
-                                              ACTION_MOVE, isEraserEnable, isStrokesEnable);
-                        //ALOGD("---move--- x:%d,y:%d", x, y);
-                        //ALOGD("---end sendEMREventToJava");
-                        if (x != lastX || y != lastY)
-                            commitWorker.Signal();
-                        //ALOGD("---start sendEMREventToJava");
-                        //sendEMREventToJava();
-                        //ALOGD("---end sendEMREventToJava");
+                        sendWritingDataToJava(point.x, point.y, point.pressedValue, point.penColor,
+                                              point.penWidth,point.action, point.eraserEnable, point.strokesEnable);
                     }
                     lastX = x;
                     lastY = y;
@@ -459,35 +488,15 @@ void PaintWorker::Routine()
     return;
 }
 
-void PaintWorker::SetPenColor(int color)
-{
-    pen_color = color;
-}
-
-void PaintWorker::SetPenWidth(int width)
-{
-    pen_width = width;
-}
 
 void PaintWorker::SetPenOrEraserMode(bool isEraserEnable)
 {
     this->isEraserEnable = isEraserEnable;
-    if(isEraserEnable) {
-        SetPenColor(PEN_ALPHA_COLOR);
-        SetPenWidth(ERASER_WIDTH);
-    } else {
-        SetPenColor(PEN_BLACK_COLOR);
-        SetPenWidth(PEN_WIDTH);
-    }
-
 }
 
 void PaintWorker::SetStrokesMode(bool isStrokesEnable)
 {
     this->isStrokesEnable = isStrokesEnable;
-    if(!isStrokesEnable) {
-        SetPenWidth(PEN_WIDTH);
-    }
 }
 
 void PaintWorker::SetDrawingStatus(int isDrawing)
@@ -496,7 +505,7 @@ void PaintWorker::SetDrawingStatus(int isDrawing)
 }
 
 
-bool PaintWorker::GetPenConfig(SkPaint *paint)
+/*bool PaintWorker::GetPenConfig(SkPaint *paint)
 {
     if (pen_color != pen_old_color) {
         if (pen_color == PEN_ALPHA_COLOR) {
@@ -514,7 +523,7 @@ bool PaintWorker::GetPenConfig(SkPaint *paint)
         commitWorker.setPenWidth(pen_width);
     }
     return true;
-}
+}*/
 
 /*
  * Copyright: Rockchip
@@ -531,7 +540,7 @@ void PaintWorker::Clear(int clearMode)
         commitWorker.clearScreen(false);
     } else if(clearMode == 1) {//清空notelist，清除rga_buffer、gray16_buffer
         noteList.clear();
-        commitWorker.clearScreen(false);
+        commitWorker.clearScreen(true);
     } else if (clearMode == 2) {//清除rga_buffer、gray16_buffer,送显
         commitWorker.clearScreen(true);
     }

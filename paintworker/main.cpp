@@ -76,7 +76,7 @@ int main()
     paintWorker.Init(0, 0, 0, 0);
 
     char command[100];
-    while(1) {
+    /*while(1) {
         if (!strcmp(command,"exit"))
             break;
         else if (!strcmp(command,"alpha"))
@@ -108,7 +108,7 @@ int main()
         std::cout<< "clr:      to clear screen" << std::endl;
         std::cout<< "dump:     to dump buf store to /data/dump/" << std::endl;
         std::cin >> command;
-    }
+    }*/
 
     paintWorker.ExitPaintWorker();
     fprintf(stderr, "Drawpath end!---------------------------- \n");

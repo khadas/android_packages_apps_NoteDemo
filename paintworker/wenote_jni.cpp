@@ -239,8 +239,8 @@ JNIEXPORT jint JNICALL native_undo(JNIEnv * env, jobject thiz, jint left, jint t
 JNIEXPORT jint JNICALL native_redraw(JNIEnv * env, jobject thiz, jint left, jint top, jint right, jint bottom)
 {
     LOGD("Flash test : +++++++++++++ native_redraw()");
-    int status = paintWorker->ReDraw(left, top, right, bottom);
-    return status;
+    //int status = paintWorker->ReDraw(left, top, right, bottom);
+    return JNI_OK;
 }
 
 /*
