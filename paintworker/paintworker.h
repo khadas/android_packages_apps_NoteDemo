@@ -80,6 +80,8 @@ public:
     void SetPenOrEraserMode(bool isEraserEnable);
     void SetStrokesMode(bool isStrokesEnable);
     list<PointStruct> GetPathList();
+    void TestDraw(bool isTest);
+    void RandomDraw();
 
 protected:
     void Routine() override;

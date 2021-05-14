@@ -4,18 +4,26 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Matrix;
 import android.graphics.Paint;
+import android.graphics.PixelFormat;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffXfermode;
 import android.graphics.Rect;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
+import android.os.Environment;
 import android.os.Handler;
 import android.os.Message;
 import android.util.AttributeSet;
 import android.util.Log;
 import android.view.View;
+import android.widget.Toast;
 
+import java.io.File;
+import java.io.FileNotFoundException;
+import java.io.FileOutputStream;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.Timer;
@@ -31,12 +39,11 @@ public class NoteView extends View {
     private static Context mContext;
     private static NoteJNI mNativeJNI;
 
-    /*private int[] mDrawableIDs = {R.drawable.background1, R.drawable.background2, R.drawable.background3,
+    private int[] mDrawableIDs = {R.drawable.background1, R.drawable.background2, R.drawable.background3,
             R.drawable.background4, R.drawable.background5, R.drawable.background6,
             R.drawable.background7, R.drawable.background8, R.drawable.background9,
             R.drawable.background10};
-    private int mDrawable = 0;*/
-
+    private int mDrawable = -1;
     private Canvas mCanvas = null;
     private static Bitmap mBitmap =null; //绘制当前页面使用
     private Bitmap mNullBitmap = null;
@@ -60,6 +67,7 @@ public class NoteView extends View {
     public static boolean isEraserEnable = false;
     public static boolean isStrokesEnable = false;
     public static boolean isUndoEnable = false;
+    private static final int CHANGE_BACKGROUND = 0;
 
     public NoteView(Context context) {
         super(context);
@@ -75,6 +83,18 @@ public class NoteView extends View {
         initView();
     }
 
+    private Handler handler=new Handler() {
+        @Override
+        public void handleMessage(Message msg) {
+            switch (msg.what) {
+                case CHANGE_BACKGROUND:
+                    Drawable drawable = (Drawable) msg.obj;
+                    setBackground(drawable);
+                    break;
+            }
+        }
+    };
+
     @Override
     protected void onDraw(android.graphics.Canvas canvas) {
         super.onDraw(canvas);
@@ -87,7 +107,6 @@ public class NoteView extends View {
                 canvas.drawBitmap(mBitmap, 0, 0, null);
             }
             if (isChangeOverlay && !isEraserEnable) {
-                Log.d(TAG, "change overlay: ");
                 mNativeJNI.native_change_overlay(0);
                 isChangeOverlay = false;
             }
@@ -189,7 +208,6 @@ public class NoteView extends View {
         int initStatus = mNativeJNI.init(rect);
         mNativeJNI.setPointHandler(mPointHandler);
         mPenThread.start();
-        //mTimer = new Timer();
         invalidate();
         return initStatus;
     }
@@ -229,11 +247,11 @@ public class NoteView extends View {
                 mTimer.cancel();
             }
         } else if (pointStruct.action == PointStruct.ACTION_MOVE) {
-            if (!(mLastX == 0 && mLastY == 0)) {
+            if (mLastX != 0 || mLastY != 0) {
                 if (!pointStruct.eraserEnable) {
                     if(!pointStruct.strokesEnable) {
-                        //Log.d(TAG, "pointStruct.x: " + pointStruct.x + ",pointStruct.y:" + pointStruct.y
-                        //+ ",pointStruct.action:" + pointStruct.action);
+                        Log.d(TAG, "pointStruct.x: " + pointStruct.x + ",pointStruct.y:" + pointStruct.y
+                        + ",lastX:" + mLastX + ",lastY:" + mLastY +",pointStruct.action:" + pointStruct.action);
                         mCanvas.drawLine(pointStruct.x, pointStruct.y, mLastX, mLastY, mPaint);
                     } else {
                         //Log.d(TAG, "pointStruct.strokesEnable:" + pointStruct.strokesEnable);
@@ -251,6 +269,10 @@ public class NoteView extends View {
             mLastY = 0;
             //Log.d(TAG, "up");
             //mNativeJNI.native_change_overlay(0);
+        } else if (pointStruct.action == PointStruct.ACTION_OUT) {
+            mLastX = 0;
+            mLastY = 0;
+            //Log.d(TAG, "out");
         } else if (pointStruct.action == PointStruct.ACTION_TOOL_UP) {
             //Log.d(TAG, "tool up: ");
             //mTimer = new Timer();
@@ -290,7 +312,9 @@ public class NoteView extends View {
                 } else if (pointStruct.action == PointStruct.ACTION_UP) {
                     mPathList.add(pointStruct);
                     mNoteList.add(mPathList);
-                    Log.d(TAG, "mNoteList.size1: " + mNoteList.size());
+                } else if (pointStruct.action == PointStruct.ACTION_OUT) {
+                    mPathList.add(pointStruct);
+                    mNoteList.add(mPathList);
                 }
             }
         }
@@ -337,13 +361,13 @@ public class NoteView extends View {
     }
 
     public void unDo() {
-        Log.d(TAG, "mNoteList.size1(): " + mNoteList.size());
         if (mNoteList.size() > 0) {
             //把最后一条线段数据添加到mRevokeNoteList中
             mRevokeNoteList.add(mNoteList.get(mNoteList.size() - 1));
             //mNoteList删除最后一条数据
+            Log.d(TAG, "mNoteList1: " + mNoteList.size());
             mNoteList.remove(mNoteList.size() - 1);
-            Log.d(TAG, "mNoteList.size2(): " + mNoteList.size());
+            Log.d(TAG, "mNoteList2: " + mNoteList.size());
             mBitmap.eraseColor(Color.TRANSPARENT);
             postInvalidate();
             try {
@@ -365,4 +389,14 @@ public class NoteView extends View {
         }
     }
 
+    public void changeBackground() {
+        mDrawable++;
+        Drawable drawable = getResources().getDrawable(mDrawableIDs[mDrawable]);
+        Message changeBGMessage = new Message();
+        changeBGMessage.what = CHANGE_BACKGROUND;
+        changeBGMessage.obj = drawable;
+        handler.sendMessage(changeBGMessage);
+        if(mDrawable >= 9)
+            mDrawable = 0;
+    }
 }

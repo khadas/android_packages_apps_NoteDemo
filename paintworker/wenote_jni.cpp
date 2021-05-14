@@ -317,6 +317,14 @@ JNIEXPORT jint JNICALL native_dump(JNIEnv * env, jobject thiz)
     return JNI_OK;
 }
 
+JNIEXPORT jint JNICALL native_test_draw(JNIEnv * env, jobject thiz, jboolean isTest)
+{
+    LOGD("Flash test : +++++++++++++ native_test_draw()");
+    paintWorker->TestDraw(isTest);
+    return JNI_OK;
+}
+
+
 JNIEXPORT jobject JNICALL native_get_notelist(JNIEnv * env, jclass clazz)
 {
     //LOGD("Flash test : +++++++++++++ native_get_notelist()");
@@ -381,6 +389,7 @@ static JNINativeMethod gMethods[] = {
     { "native_strokes",      "(Z)I",  (void*) native_strokes },
     { "native_show_draw_point",      "(IIII)I",  (void*) native_show_draw_point },
     { "native_dump",      "()I",  (void*) native_dump },
+    { "native_test_draw",      "(Z)I",  (void*) native_test_draw },
     { "native_get_notelist",      "()Ljava/util/ArrayList;",  (void*) native_get_notelist }
 };
 

@@ -19,6 +19,8 @@ public class NoteJNI {
     private static Long mEndTime;
     private static Handler mPointHandler = null;
     public static final int MSG_FLAG_DRAW = 0;
+    private static int UI_Height;
+    private static int mScreenW;
     // JNI
     public native int native_init(Rect rect);
     public native int native_exit();
@@ -31,6 +33,7 @@ public class NoteJNI {
     public native int native_change_overlay(int isEnableOverlay);
     public native int native_strokes(boolean isStrokesEnable);
     public native int native_dump();
+    public native int native_test_draw(boolean isTest);
     public native int native_show_draw_point(int left, int top, int right, int bottom);
     public static native ArrayList<PointStruct> native_get_notelist();
 
@@ -49,6 +52,8 @@ public class NoteJNI {
 
     public int init(Rect rect) {
         Log.d(TAG, "Flash test : ++++++++++ init() rect = " + rect);
+        UI_Height = rect.top;
+        mScreenW = rect.left;
         int initStatus = native_init(rect);
         return initStatus;
     }
@@ -61,8 +66,8 @@ public class NoteJNI {
     public static void receiveWritingDataEvent(int x, int y, int pressedValue, int penColor, int penWidth,
                                                int action, boolean isEraserEnable, boolean isStrokesEnable) {
         //Convert handwriting data
-        int Android_X = 1404 - y;
-        int Android_Y = x - 154;
+        int Android_X = mScreenW - y;
+        int Android_Y = x - UI_Height;
         x = Android_X;
         y = Android_Y;
         PointStruct pointStruct = new PointStruct(x, y, pressedValue, penColor,

@@ -13,6 +13,7 @@ public class PointStruct {
     public static final int ACTION_DOWN = 0;
     public static final int ACTION_UP = 1;
     public static final int ACTION_MOVE = 2;
+    public static final int ACTION_OUT = 3;
     public static final int ACTION_TOOL_UP = -1;
 
     public int x;

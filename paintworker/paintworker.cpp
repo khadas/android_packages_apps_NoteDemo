@@ -54,6 +54,7 @@
 #include <time.h>
 #include <utils/Log.h>
 #include <utils/Timers.h>
+#include <cstdlib>
 
 using namespace android;
 using namespace std;
@@ -71,6 +72,7 @@ static unsigned int  RelastY = 0;
 static unsigned int ACTION_DOWN = 0;
 static unsigned int ACTION_UP = 1;
 static unsigned int ACTION_MOVE = 2;
+static unsigned int ACTION_OUT = 3;
 static unsigned int ACTION_TOOL_UP = -1;
 
 static unsigned int PEN_WIDTH = 4;//画笔宽度
@@ -86,6 +88,7 @@ static float YScale = 0.089;//0.999;//0.089;//0.059;
 
 static float mXScale = 0.999;//depend on device
 static float mYScale = 0.998;
+static bool mIsTest = true;
 
 //手写区域
 static int win_x1, win_y1, win_x2, win_y2;
@@ -217,7 +220,7 @@ void PaintWorker::ReDrawPoint(int x, int y, int action, int penWidth, bool Erase
     //ALOGD("---start ReDraw -lastX=%d--lastY=%d--x=%d--y=%d--action=%d \n", RelastX, RelastY, x, y, action);
     if(action == ACTION_DOWN) {
     } else if(action == ACTION_MOVE) {
-        if(!(RelastX == 0 && RelastY == 0)) {
+        if(RelastX != 0 || RelastY != 0) {
             if(!EraserEnable) {
                 if(!StrokesEnable) {
                     commitWorker.setPenWidth(penWidth);
@@ -235,6 +238,9 @@ void PaintWorker::ReDrawPoint(int x, int y, int action, int penWidth, bool Erase
         RelastX = x;
         RelastY = y;
     } else if (action == ACTION_UP) {
+        RelastX = 0;
+        RelastY = 0;
+    } else if (action == ACTION_OUT) {
         RelastX = 0;
         RelastY = 0;
     }
@@ -360,7 +366,7 @@ void PaintWorker::Routine()
         if (e.type == EV_KEY && e.code == BTN_TOUCH && e.value == 0) {
             isPen = false;
             //ALOGD("---x:%d,y:%d,,win_x1:%d,win_x2:%d,win_y1:%d,win_y2:%d---", x, y, win_x2, win_y1, win_y2);
-            if(x > 154 && x < 1776) {
+            if(x > win_x1 && x < win_x2) {
                 lastX = 0;
                 lastY = 0;
                 PointStruct point;
@@ -378,7 +384,20 @@ void PaintWorker::Routine()
                                       ACTION_UP, isEraserEnable, isStrokesEnable);
                 //ALOGD("---up--- x:%d,y:%d", x, y);
             } else {
-                ALOGD("--a-outside---");
+                ALOGD("---outside---");
+                PointStruct point;
+                point.x = x;
+                point.y = y;
+                point.pressedValue = m_pressed_value;
+                point.penColor = PEN_BLACK_COLOR;
+                point.penWidth = PEN_WIDTH;
+                point.action = ACTION_OUT;
+                point.eraserEnable = isEraserEnable;
+                point.strokesEnable = isStrokesEnable;
+                pathList.push_back(point);
+                noteList.push_back(pathList);
+                sendWritingDataToJava(x, y, m_pressed_value, PEN_BLACK_COLOR, PEN_WIDTH,
+                                      ACTION_OUT, isEraserEnable, isStrokesEnable);
                 return;
             }
         }
@@ -555,5 +574,37 @@ list<PointStruct> PaintWorker::GetPathList()
 {
     ALOGD("--GetPathList--pathList.size:%d", pathList.size());
     return pathList;
+}
+
+void PaintWorker::TestDraw(bool isTest)
+{
+    ALOGD("--TestDraw--isTest:%d", isTest);
+    mIsTest = isTest;
+    if(mIsTest) {
+        RandomDraw();
+    }
+}
+
+void PaintWorker::RandomDraw()
+{
+    int testX = 0;
+    int textY = 0;
+    int testLastX = 0;
+    int testLastY = 0;
+    while(mIsTest) {
+        testX = (rand() % (win_x2 - win_x1 + 1)) + win_x1;
+        textY = (rand() % (win_y2 - win_y1 + 1)) + win_y1;
+        ALOGD("--TestDraw--testX:%d,textY:%d", testX, textY);
+        usleep(50000);
+        if(!(testLastX == 0 && testLastY == 0)) {
+            canvas->drawLine(testLastX, testLastY, testX, textY, mPaint);
+            commitWorker.set_win_info(testX, textY);
+            if (testX != testLastX || textY != testLastY)
+                commitWorker.Signal();
+        }
+        testLastX = testX;
+        testLastY = textY;
+    }
+
 }
 

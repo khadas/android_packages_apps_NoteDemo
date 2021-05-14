@@ -1,17 +1,24 @@
 package com.rockchip.notedemo;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.ActivityInfo;
+import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.Rect;
+import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.hardware.usb.UsbDevice;
 import android.hardware.usb.UsbManager;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
 import android.os.Handler;
 import android.os.Message;
 import android.util.DisplayMetrics;
@@ -21,8 +28,11 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.CompoundButton;
+import android.widget.LinearLayout;
 import android.widget.Toast;
-
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileNotFoundException;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
@@ -38,7 +48,6 @@ public class MainActivity extends Activity {
     public static NoteView mView;
     private Button mBackgroundBtn;
     private Button mCancelBtn;
-    private Button mDumpBtn;
     private Button mUndoBtn;
     private Button mClearBtn;
     private CheckBox mStrokesCheck;
@@ -57,11 +66,6 @@ public class MainActivity extends Activity {
     private final static int mEraserMode = 4;//橡皮擦模式
 
     private boolean buttonLock = false;
-    private int[] mDrawableIDs = {R.drawable.background1, R.drawable.background2, R.drawable.background3,
-            R.drawable.background4, R.drawable.background5, R.drawable.background6,
-            R.drawable.background7, R.drawable.background8, R.drawable.background9,
-            R.drawable.background10};
-    private int mDrawable = -1;
     private static final int CHANGE_BACKGROUND = 0;
     private static final int USB_ATTACHED = 1;
     private BroadcastReceiver mBatInfoReceiver;
@@ -69,15 +73,10 @@ public class MainActivity extends Activity {
     private boolean mLastConnectStatus = true;
     private boolean mConnectStatus = false;
 
-
     private Handler handler=new Handler() {
         @Override
         public void handleMessage(Message msg) {
             switch (msg.what) {
-                case CHANGE_BACKGROUND:
-                    Drawable drawable = (Drawable) msg.obj;
-                    mView.setBackground(drawable);
-                    break;
                 case USB_ATTACHED:
                     Toast toast = Toast.makeText(mContext, (String)msg.obj, Toast.LENGTH_LONG);
                     toast.show();
@@ -103,7 +102,6 @@ public class MainActivity extends Activity {
                 }
                 Log.d(TAG, "Flash test : ++++++++ mView.getHeight() = " + mView.getHeight() + ", count = " + count);
             }
-            Log.d(TAG, "mView.getHeight(): " + mView.getHeight());
             mLeft = mScreenW;
             mTop = mScreenH - mView.getHeight();
             mRight = 0;
@@ -131,51 +129,7 @@ public class MainActivity extends Activity {
                         if(!buttonLock) {
                             buttonLock = true;
                             //需要在子线程中处理的逻辑
-                            //mView.changeBackground();
-                            mDrawable++;
-                            Drawable drawable = getResources().getDrawable(mDrawableIDs[mDrawable]);
-                            Message changeBGMessage = new Message();
-                            changeBGMessage.what = CHANGE_BACKGROUND;
-                            changeBGMessage.obj = drawable;
-                            handler.sendMessage(changeBGMessage);
-                            if(mDrawable >= 9)
-                                mDrawable = 0;
-                            buttonLock = false;
-                        }
-                    }
-                }.start();
-            }
-        });
-
-        mDumpBtn = (Button) findViewById(R.id.dump);
-        /*mRedrawBtn.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                new Thread(){
-                    @Override
-                    public void run() {
-                        if(!buttonLock) {
-                            buttonLock = true;
-                            //需要在子线程中处理的逻辑
-                            mNativeJNI.native_set_is_drawing(1);
-                            mNativeJNI.native_redraw(mTop, mRight, mBottom, mLeft);
-                            mNativeJNI.native_set_is_drawing(0);
-                            buttonLock = false;
-                        }
-                    }
-                }.start();
-            }
-        });*/
-        mDumpBtn.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                new Thread(){
-                    @Override
-                    public void run() {
-                        if(!buttonLock) {
-                            buttonLock = true;
-                            //需要在子线程中处理的逻辑
-                            mNativeJNI.native_dump();
+                            mView.changeBackground();
                             buttonLock = false;
                         }
                     }
@@ -226,8 +180,8 @@ public class MainActivity extends Activity {
             public void onClick(View view) {
                 if(!buttonLock) {
                     buttonLock = true;
-                    mNativeJNI.native_clear(1);
                     mView.clear();
+                    mNativeJNI.native_clear(1);
                     buttonLock = false;
                 }
             }
