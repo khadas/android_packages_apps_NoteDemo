@@ -82,11 +82,10 @@ static SkBitmap bitmap;
 static SkCanvas *canvas;
 static SkPaint mPaint;
 static SkPaint mEraserPaint;
-//static float XScale = 0.089;//0.999;//0.089;//0.059;//depend on pen device
-//static float YScale = 0.089;//0.999;//0.089;//0.059;
-static float XScale = 0.11;//0.999;//0.089;//0.059;//depend on pen device
-static float YScale = 0.11;//0.999;//0.089;//0.059;
-
+static float XScale = 0.089;//0.999;//0.089;//0.059;//depend on pen device
+static float YScale = 0.089;//0.999;//0.089;//0.059;
+//static float XScale = 0.11;//0.999;//0.089;//0.059;//depend on pen device
+//static float YScale = 0.11;//0.999;//0.089;//0.059;
 
 static float mXScale = 0.999;//depend on device
 static float mYScale = 0.998;
