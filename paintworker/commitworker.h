@@ -178,7 +178,7 @@ public:
     void setPenWidth(int width);
     void clearScreen(bool isSendBuffer);
     void dump(void);
-    void changeOverlay(bool isEnableOverlay);
+    void IsOverlayEnable(bool isOverlayEnable);
     void setIsSendBuffer(bool isSendBuffer);
 protected:
     void Routine() override;

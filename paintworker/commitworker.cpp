@@ -57,6 +57,94 @@ static bool mIsSendBuffer = false;
 static void *rgba_buffer;
 static int *gray16_buffer;
 
+#define RGB888_AVG_RGB(r1, r2, r, g, b)    do { \
+	uint32_t s1 = (r1[0]) & 0x00F0F0F0; \
+	uint32_t s2 = (r1[1]) & 0x00F0F0F0; \
+	uint32_t s3 = (r2[0]) & 0x00F0F0F0; \
+	uint32_t s4 = (r2[1]) & 0x00F0F0F0; \
+	uint32_t s = (s1 + s2 + s3 + s4) >> 2; \
+	r = (s >> 4) & 0xF; \
+	g = (s >> 12) & 0xF; \
+	b = (s >> 20) & 0xF; \
+	r1 += 2; \
+	r2 += 2; \
+} while(0)
+
+
+void Rgb888_to_color_eink2(char *dst, int *src, int fb_height, int fb_width, int vir_width, Rect *rect)
+{
+	int i, j;
+	char *dst_r1, *dst_r2;
+	int *src_r1, *src_r2;
+	int h_div2 = fb_height / 2;
+	int w_div6 = vir_width / 6;
+	uint8_t r, g, b;
+
+	int win_x1;
+	int win_x2;
+	int win_y1;
+	int win_y2;
+
+	win_x1 = rect->left / 6;
+	win_x2 = rect->right / 6 + 1;
+	win_y1 = rect->top / 2;
+	win_y2 = rect->bottom / 2 +1;
+
+	if (win_x2 >= w_div6)
+		win_x2 = w_div6;
+	if (win_y2 >= h_div2)
+		win_y2 = h_div2;
+
+	dst += (win_y1 * vir_width) + (win_x1 * 3);
+	src += (win_y1 * vir_width * 2) + (win_x1 * 6);
+
+	for (i = win_y1; i < win_y2; i++) {
+		dst_r1 = dst;
+		dst_r2 = dst_r1 + (vir_width >> 1);
+		src_r1 = src;
+		src_r2 = src_r1 + vir_width;
+		int row_mod3 = i % 3;
+		if (row_mod3 == 0) {
+			for (j = win_x1; j < win_x2; j++) {
+				RGB888_AVG_RGB(src_r1, src_r2, r, g, b);
+				*dst_r1++ = r | (b<<4);
+				*dst_r2++ = g | (r<<4);
+				RGB888_AVG_RGB(src_r1, src_r2, r, g, b);
+				*dst_r1++ = g | (r<<4);
+				*dst_r2++ = b | (g<<4);
+				RGB888_AVG_RGB(src_r1, src_r2, r, g, b);
+				*dst_r1++ = b | (g<<4);
+				*dst_r2++ = r | (b<<4);
+			}
+		} else if (row_mod3 == 1) {
+			for (j = win_x1; j < win_x2; j++) {
+				RGB888_AVG_RGB(src_r1, src_r2, r, g, b);
+				*dst_r1++ = b | (g<<4);
+				*dst_r2++ = r | (b<<4);
+				RGB888_AVG_RGB(src_r1, src_r2, r, g, b);
+				*dst_r1++ = r | (b<<4);
+				*dst_r2++ = g | (r<<4);
+				RGB888_AVG_RGB(src_r1, src_r2, r, g, b);
+				*dst_r1++ = g | (r<<4);
+				*dst_r2++ = b | (g<<4);
+			}
+		} else if (row_mod3 == 2) {
+			for (j = win_x1; j < win_x2; j++) {
+				RGB888_AVG_RGB(src_r1, src_r2, r, g, b);
+				*dst_r1++ = g | (r<<4);
+				*dst_r2++ = b | (g<<4);
+				RGB888_AVG_RGB(src_r1, src_r2, r, g, b);
+				*dst_r1++ = b | (g<<4);
+				*dst_r2++ = r | (b<<4);
+				RGB888_AVG_RGB(src_r1, src_r2, r, g, b);
+				*dst_r1++ = r | (b<<4);
+				*dst_r2++ = g | (r<<4);
+			}
+		}
+		dst += vir_width;
+		src += (vir_width<<1);
+	}
+}
 
 void Luma8bit_to_4bit_fix(short int  *src,  char *dst, int w)
 {
@@ -215,7 +303,7 @@ void CommitWorker::set_first_win_info()
 
 void CommitWorker::init_draw_win_info(int x1, int y1, int x2, int y2)
 {
-    ALOGE("Flash test : +++++++++++++ native_init() read Rect(%d, %d, %d, %d)\n", x1, y1, x2, y2);
+    ALOGE("Flash test : +++++++++++++ native_init() read init_draw_win_info(%d, %d, %d, %d)\n", x1, y1, x2, y2);
     pthread_mutex_lock(&win_info_lock);
     win_info.left = x1;
     win_info.right = x2;
@@ -258,11 +346,11 @@ void CommitWorker::Routine()
         Region region = Region(rect);
         buf_info.epd_mode = EPD_OVERLAY;
 
-#ifdef SKIA_DRAW_RGB_IMAGE
-        rgb888_to_gray2_fix((uint8_t *)(gray16_buffer), (uint8_t *)rgba_buffer, ebc_buf_info.height, ebc_buf_info.width,ebc_buf_info.width,region);
-#else
-        gray256_to_gray2_fix((uint8_t *)(gray16_buffer), (uint8_t *)rgba_buffer, ebc_buf_info.height, ebc_buf_info.width,ebc_buf_info.width,region);
-#endif
+        if (ebc_buf_info.panel_color)
+            Rgb888_to_color_eink2((char *)gray16_buffer, (int *)rgba_buffer, ebc_buf_info.height, ebc_buf_info.width, ebc_buf_info.width, &rect);
+            //rgb888_to_gray2_fix((uint8_t *)(gray16_buffer), (uint8_t *)rgba_buffer, ebc_buf_info.height, ebc_buf_info.width,ebc_buf_info.width,region);
+        else
+            gray256_to_gray2_fix((uint8_t *)(gray16_buffer), (uint8_t *)rgba_buffer, ebc_buf_info.height, ebc_buf_info.width,ebc_buf_info.width,region);
 
         if(ioctl(ebc_fd, EBC_SEND_OSD_BUFFER,&buf_info)!=0) {
             fprintf(stderr,"SET_EBC_SEND_BUFFER failed\n");
@@ -284,14 +372,14 @@ void CommitWorker::clearScreen(bool isSendBuffer)
 {
     ALOGD("---zc---clearScreen");
 
-#ifdef SKIA_DRAW_RGB_IMAGE
-    memset(rgba_buffer, 0xff, ebc_buf_info.height * ebc_buf_info.width * 4);
-#else
-    memset(rgba_buffer, 0xff, ebc_buf_info.height * ebc_buf_info.width);
-#endif
+    if (ebc_buf_info.panel_color)
+        memset(rgba_buffer, 0xff, ebc_buf_info.height * ebc_buf_info.width * 4);
+    else
+        memset(rgba_buffer, 0xff, ebc_buf_info.height * ebc_buf_info.width);
+
 
     memset(gray16_buffer, 0xff, ebc_buf_info.height * ebc_buf_info.width >> 1);
-    
+
     if(isSendBuffer) {
         struct ebc_buf_info_t buf_info;
 
@@ -321,30 +409,29 @@ void CommitWorker::dump(void)
     if(NULL == rgba_buffer) 
         ALOGD("NULL == rgba_buffer");
     if (file) {
-#ifdef SKIA_DRAW_RGB_IMAGE
-        fwrite(rgba_buffer, ebc_buf_info.height * ebc_buf_info.width * 4, 1, file);
-#else
-        fwrite(rgba_buffer, 1872 * 1404, 1, file);
-#endif
+        if (ebc_buf_info.panel_color)
+            fwrite(rgba_buffer, ebc_buf_info.height * ebc_buf_info.width * 4, 1, file);
+        else
+            fwrite(rgba_buffer, ebc_buf_info.height * ebc_buf_info.width, 1, file);
         fclose(file);
-    } 
+    }
     ////sprintf(data_name,"/data/dump/gray4bit_%d_%d.bin", ebc_buf_info.width, ebc_buf_info.height);
     file = fopen(data_name_1, "wb+");
     if (file) {
-       fwrite(gray16_buffer, 1872 * 1404 / 2 , 1, file);
+        fwrite(gray16_buffer, ebc_buf_info.height * ebc_buf_info.width / 2 , 1, file);
         fclose(file);
     }
 }
 
-void CommitWorker::changeOverlay(bool isEnableOverlay)
+void CommitWorker::IsOverlayEnable(bool isOverlayEnable)
 {
-    if(isEnableOverlay) {
-        ALOGD("true \n");
+    if(isOverlayEnable) {
+        //ALOGD("true \n");
         if(ioctl(ebc_fd, EBC_ENABLE_OVERLAY, NULL) != 0) {
             ALOGE("ENABLE_EBC_OVERLAY failed\n");
         }
     } else {
-        ALOGD("false \n");
+        //ALOGD("false \n");
         if(ioctl(ebc_fd, EBC_DISABLE_OVERLAY, NULL) != 0) {
             ALOGE("DISABLE_EBC_OVERLAY failed\n");
         }

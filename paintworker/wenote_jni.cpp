@@ -232,6 +232,21 @@ JNIEXPORT jint JNICALL native_undo(JNIEnv * env, jobject thiz, jint left, jint t
 /*
  * Copyright: Rockchip
  * Author: ZhuangChao
+ * Function: native_undo
+ * Description: Undo the last drawing.
+ * Input: Use left, top, right, bottom to refresh the screen.
+ */
+JNIEXPORT jint JNICALL native_redo(JNIEnv * env, jobject thiz, jint left, jint top, jint right, jint bottom)
+{
+    LOGD("Flash test : +++++++++++++ native_redo()");
+    int status = paintWorker->Redo(left, top, right, bottom);
+    //LOGD("Flash test : +++++++++++++ status:%d", status);
+    return status;
+}
+
+/*
+ * Copyright: Rockchip
+ * Author: ZhuangChao
  * Function: native_redraw
  * Description: Playback the process of drawing.
  * Input: Use left, top, right, bottom to refresh the screen.
@@ -265,10 +280,10 @@ JNIEXPORT jint JNICALL native_eraser(JNIEnv * env, jobject thiz, jboolean isEras
  * while already existing drawing operations are in progress.
  * Input: The isDrawing is a lock to control drawing, it is 0 or 1.
  */
-JNIEXPORT jint JNICALL native_set_is_drawing(JNIEnv * env, jobject thiz, jint isDrawing)
+JNIEXPORT jint JNICALL native_is_handwriting_enable(JNIEnv * env, jobject thiz, jboolean isHangdWritingEnable)
 {
-    LOGD("Flash test : +++++++++++++ native_set_is_drawing()");
-    paintWorker->SetDrawingStatus(isDrawing);
+    LOGD("Flash test : +++++++++++++ native_is_handwriting_enable()");
+    paintWorker->IsHandwritingEnable(isHangdWritingEnable);
     return JNI_OK;
 }
 
@@ -286,13 +301,10 @@ JNIEXPORT jint JNICALL native_recovery(JNIEnv * env, jobject thiz, jint left, ji
     return JNI_OK;
 }
 
-JNIEXPORT jint JNICALL native_change_overlay(JNIEnv * env, jobject thiz, jint isEnableOverlay)
+JNIEXPORT jint JNICALL native_is_overlay_enable(JNIEnv * env, jobject thiz, jboolean isOverlayEnable)
 {
-    LOGD("Flash test : +++++++++++++ native_change_overlay()");
-    if(isEnableOverlay == 1)
-        commitWorker->changeOverlay(true);
-    else
-        commitWorker->changeOverlay(false);
+    LOGD("Flash test : +++++++++++++ native_is_overlay_enable()");
+    commitWorker->IsOverlayEnable(isOverlayEnable);
     return JNI_OK;
 }
 
@@ -323,7 +335,6 @@ JNIEXPORT jint JNICALL native_test_draw(JNIEnv * env, jobject thiz, jboolean isT
     paintWorker->TestDraw(isTest);
     return JNI_OK;
 }
-
 
 JNIEXPORT jobject JNICALL native_get_notelist(JNIEnv * env, jclass clazz)
 {
@@ -363,6 +374,20 @@ JNIEXPORT jobject JNICALL native_get_notelist(JNIEnv * env, jclass clazz)
     return list_obj ;
 }
 
+JNIEXPORT jint JNICALL native_set_pen_width(JNIEnv * env, jobject thiz, jint penWidth)
+{
+    LOGD("Flash test : +++++++++++++ native_set_pen_width()");
+    paintWorker->SetPenWidth(penWidth);
+    return JNI_OK;
+}
+
+JNIEXPORT jint JNICALL native_set_pen_color(JNIEnv * env, jobject thiz, jboolean isInitColor, jint penColor)
+{
+    LOGD("Flash test : +++++++++++++ native_set_pen_color()");
+    paintWorker->SetPenColor(isInitColor, penColor);
+    return JNI_OK;
+}
+
 JNIEXPORT jbyteArray JNICALL Java_com_intelgine_handwrite_HandWrite_getPixels(JNIEnv * env, jobject thiz)
 {
     LOGD("Flash test : +++++++++++++ getPixels");
@@ -381,16 +406,19 @@ static JNINativeMethod gMethods[] = {
     { "native_exit",    "()I",  (void*) native_exit },
     { "native_clear",       "(I)I",  (void*) native_clear },
     { "native_undo",      "(IIII)I",  (void*) native_undo },
+    { "native_redo",      "(IIII)I",  (void*) native_redo },
     { "native_redraw",      "(IIII)I",  (void*) native_redraw },
     { "native_eraser",      "(Z)I",  (void*) native_eraser },
-    { "native_set_is_drawing",      "(I)I",  (void*) native_set_is_drawing },
+    { "native_is_handwriting_enable",      "(Z)I",  (void*) native_is_handwriting_enable },
     { "native_recovery",      "(IIII)I",  (void*) native_recovery },
-    { "native_change_overlay",      "(I)I",  (void*) native_change_overlay },
+    { "native_is_overlay_enable",      "(Z)I",  (void*) native_is_overlay_enable },
     { "native_strokes",      "(Z)I",  (void*) native_strokes },
     { "native_show_draw_point",      "(IIII)I",  (void*) native_show_draw_point },
     { "native_dump",      "()I",  (void*) native_dump },
     { "native_test_draw",      "(Z)I",  (void*) native_test_draw },
-    { "native_get_notelist",      "()Ljava/util/ArrayList;",  (void*) native_get_notelist }
+    { "native_get_notelist",      "()Ljava/util/ArrayList;",  (void*) native_get_notelist },
+    { "native_set_pen_width",      "(I)I",  (void*) native_set_pen_width },
+    { "native_set_pen_color",      "(ZI)I",  (void*) native_set_pen_color }
 };
 
 /*
@@ -621,13 +649,8 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void* reserved)
     if(adapterClass) {
         jmethodID getClassLoader = env->GetStaticMethodID(adapterClass,"getClassLoader","()Ljava/lang/ClassLoader;");
         m_method_receive_writingdata = env->GetStaticMethodID(adapterClass, "receiveWritingDataEvent","(IIIIIIZZ)V");
-        m_method_receive_upaciotn = env->GetStaticMethodID(adapterClass, "receiveUpActionEvent","()V");
-        m_method_forceupdatejava = env->GetStaticMethodID(adapterClass, "forceUpdateJava","()V");
 
         jobject obj = env->CallStaticObjectMethod(adapterClass,getClassLoader);
-
-        //env->CallStaticVoidMethod(adapterClass,m_method_receiveemrevent, 0, 0, 0, 0, 0, 0);
-        //env->CallStaticVoidMethod(adapterClass,m_method_forceupdatejava);
 
         m_obj_class_loader = env->NewGlobalRef( obj);
         m_method_find_class = env->GetMethodID(classLoaderClass, "loadClass","(Ljava/lang/String;)Ljava/lang/Class;");

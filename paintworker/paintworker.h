@@ -67,14 +67,15 @@ public:
     bool GetPenConfig(SkPaint  *paint);
     void *Get_path_buffer();
     void ExitPaintWorker();
-    void ReDrawPoint(int x, int y, int action, int penWidth, bool isEraserEnable, bool isStrokesEnable);
+    void ReDrawPoint(int x, int y, int action, int penWidth, int penColor, bool isEraserEnable, bool isStrokesEnable);
     void ShowDrawPoint(int left, int top, int right, int bottom);
-    void SetPenColor(int color);
+    void SetPenColor(bool isInitColor, int color);
     void SetPenWidth(int width);
     void Clear(int clearMode);
-    void SetDrawingStatus(int isDrawing);
+    void IsHandwritingEnable(bool isHangdWritingEnable);
     void Dump(void);
     int Undo(int left, int top, int right, int bottom);
+    int Redo(int left, int top, int right, int bottom);
     int ReDraw(int left, int top, int right, int bottom);
     void ShowReDraw(int x, int y);
     void SetPenOrEraserMode(bool isEraserEnable);
@@ -82,6 +83,7 @@ public:
     list<PointStruct> GetPathList();
     void TestDraw(bool isTest);
     void RandomDraw();
+    void CheckOutSideLineAndRemove();
 
 protected:
     void Routine() override;
@@ -92,20 +94,21 @@ private:
     void *rgba_buffer;
     //CommitWorker çº¿ç¨‹ç±»
     CommitWorker commitWorker;
-    //int pen_color;
+    int pen_color;
     //int pen_old_color;
-    //int pen_width;
+    int pen_width;
     //int pen_old_width;
-    int isDrawing;
+    bool isHandwritingEnable = true;
     bool isEraserEnable = false;
     bool isStrokesEnable = false;
 };
 
-#define PEN_ALPHA_COLOR 0 //Í¸Ã÷É«
-#define PEN_BLACK_COLOR 1 //ºÚÉ«
-#define PEN_WHITE_COLOR 2 //°×É«
-#define PEN_MODE 		3 //画笔模式
-#define ERASER_MODE 	4 //橡皮擦模式
+#define PEN_ALPHA_COLOR 0
+#define PEN_BLACK_COLOR 1
+#define PEN_WHITE_COLOR 2
+#define PEN_BULE_COLOR 3
+#define PEN_GREEN_COLOR 4
+#define PEN_RED_COLOR 5
 
 #endif
 

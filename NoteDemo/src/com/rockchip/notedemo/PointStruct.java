@@ -1,8 +1,9 @@
 package com.rockchip.notedemo;
 
+import java.io.Serializable;
 import java.security.PublicKey;
 
-public class PointStruct {
+public class PointStruct implements Serializable {
     //Eraser Mode
     public static final int PEN_ERASER_DISABLE = 0;
     public static final int PEN_ERASER_ENABLE = 1;
@@ -15,6 +16,13 @@ public class PointStruct {
     public static final int ACTION_MOVE = 2;
     public static final int ACTION_OUT = 3;
     public static final int ACTION_TOOL_UP = -1;
+    //Pen Color
+    public static final int PEN_ALPHA_COLOR = 0;
+    public static final int PEN_BLACK_COLOR = 1;
+    public static final int PEN_WHITE_COLOR = 2;
+    public static final int PEN_BULE_COLOR = 3;
+    public static final int PEN_GREEN_COLOR = 4;
+    public static final int PEN_RED_COLOR = 5;
 
     public int x;
     public int y;

@@ -1,36 +1,34 @@
 package com.rockchip.notedemo;
 
+import android.app.Activity;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.Matrix;
 import android.graphics.Paint;
-import android.graphics.PixelFormat;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffXfermode;
 import android.graphics.Rect;
-import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.Environment;
+import android.os.FileUtils;
 import android.os.Handler;
 import android.os.Message;
 import android.util.AttributeSet;
 import android.util.Log;
 import android.view.View;
-import android.widget.Toast;
-
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
 import java.util.ArrayList;
-import java.util.Iterator;
+import java.util.List;
 import java.util.Timer;
 import java.util.TimerTask;
-
-import static java.lang.Math.ceil;
-import static java.lang.Math.log;
 
 public class NoteView extends View {
     private static final String TAG = "NoteView";
@@ -44,12 +42,13 @@ public class NoteView extends View {
             R.drawable.background7, R.drawable.background8, R.drawable.background9,
             R.drawable.background10};
     private int mDrawable = -1;
+
     private Canvas mCanvas = null;
-    private static Bitmap mBitmap =null; //绘制当前页面使用
+    private static Bitmap mBitmap = null; //绘制当前页面使用
     private Bitmap mNullBitmap = null;
-    private Paint mPaint;//普通画笔
+    private Bitmap mRecoveryBitmap = null; //
+    private Paint mPaint;//画笔
     private Paint mEraserPaint;//橡皮擦
-    private Paint mStrokesPaint;//笔锋
     private int mLastX = 0;
     private int mLastY = 0;
     private static boolean startDrawLine = false;//start draw point
@@ -66,8 +65,10 @@ public class NoteView extends View {
     public static boolean isChangeOverlay = false;
     public static boolean isEraserEnable = false;
     public static boolean isStrokesEnable = false;
+    public static boolean isRecoveryEnable = false;
     public static boolean isUndoEnable = false;
     private static final int CHANGE_BACKGROUND = 0;
+    private Rect mRect;
 
     public NoteView(Context context) {
         super(context);
@@ -98,16 +99,19 @@ public class NoteView extends View {
     @Override
     protected void onDraw(android.graphics.Canvas canvas) {
         super.onDraw(canvas);
-        Log.d(TAG, "isChangeOverlay: " + isChangeOverlay + ",isEraserEnable: " + isEraserEnable);
+        //Log.d(TAG, "isChangeOverlay: " + isChangeOverlay + ",isEraserEnable: " + isEraserEnable);
         if(mBitmap != null && mNullBitmap != null) {
             if (isEraserEnable) {
                 canvas.drawBitmap(mNullBitmap, 0, 0, null);
                 isUndoEnable = false;
+            } else if (isRecoveryEnable) {
+                canvas.drawBitmap(mRecoveryBitmap, 0, 0, null);
+                isRecoveryEnable = false;
             } else {
                 canvas.drawBitmap(mBitmap, 0, 0, null);
             }
             if (isChangeOverlay && !isEraserEnable) {
-                mNativeJNI.native_change_overlay(0);
+                mNativeJNI.native_is_overlay_enable(false);
                 isChangeOverlay = false;
             }
         }
@@ -115,14 +119,14 @@ public class NoteView extends View {
 
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
-        Log.d(TAG, "hasFocus: " + hasFocus);
+        //Log.d(TAG, "hasFocus: " + hasFocus);
         if(!hasFocus) {
             isChangeOverlay = true;
             postInvalidate();
             //mNativeJNI.native_change_overlay(0);
-            mNativeJNI.native_set_is_drawing(1);
+            mNativeJNI.native_is_handwriting_enable(false);
         } else {
-            mNativeJNI.native_set_is_drawing(0);
+            mNativeJNI.native_is_handwriting_enable(true);
         }
         super.onWindowFocusChanged(hasFocus);
     }
@@ -148,15 +152,7 @@ public class NoteView extends View {
         mEraserPaint.setStrokeJoin(Paint.Join.ROUND);
         //重点 解决擦除残留问题
         mEraserPaint.setStrokeCap(Paint.Cap.ROUND);
-        //笔锋
-        mStrokesPaint = new Paint();
-        mStrokesPaint.setStyle(Paint.Style.STROKE);
-        mStrokesPaint.setAntiAlias(true);
-        mStrokesPaint.setDither(true);
-        mStrokesPaint.setStrokeWidth(PEN_WIDTH_DEFAULT);
-        mStrokesPaint.setStrokeJoin(Paint.Join.ROUND);
-        mStrokesPaint.setStrokeCap(Paint.Cap.ROUND);
-        mStrokesPaint.setColor(Color.BLACK);
+
         mPointList = new ArrayList<PointStruct>();
         mPathList = new ArrayList<PointStruct>();
         mNoteList = new ArrayList<ArrayList<PointStruct>>();
@@ -191,6 +187,7 @@ public class NoteView extends View {
      */
     public int initNative(Rect rect) {
         Log.d(TAG, "Flash test : +++++++++ initNative() rect = " + rect);
+        mRect = rect;
         int initStatus = init(rect);
         return initStatus;
     }
@@ -231,6 +228,9 @@ public class NoteView extends View {
         if (mPathList != null) {
             mPathList.clear();
         }
+        if(mRevokeNoteList != null) {
+            mRevokeNoteList.clear();
+        }
         postInvalidate();
     }
 
@@ -249,15 +249,13 @@ public class NoteView extends View {
         } else if (pointStruct.action == PointStruct.ACTION_MOVE) {
             if (mLastX != 0 || mLastY != 0) {
                 if (!pointStruct.eraserEnable) {
-                    if(!pointStruct.strokesEnable) {
-                        Log.d(TAG, "pointStruct.x: " + pointStruct.x + ",pointStruct.y:" + pointStruct.y
-                        + ",lastX:" + mLastX + ",lastY:" + mLastY +",pointStruct.action:" + pointStruct.action);
-                        mCanvas.drawLine(pointStruct.x, pointStruct.y, mLastX, mLastY, mPaint);
-                    } else {
-                        //Log.d(TAG, "pointStruct.strokesEnable:" + pointStruct.strokesEnable);
-                        mStrokesPaint.setStrokeWidth(pointStruct.penWidth);
-                        mCanvas.drawLine(pointStruct.x, pointStruct.y, mLastX, mLastY, mStrokesPaint);
-                    }
+                    //Log.d(TAG, "pointStruct.x: " + pointStruct.x + ",pointStruct.y:" + pointStruct.y
+                    //+ ",lastX:" + mLastX + ",lastY:" + mLastY +",pointStruct.action:" + pointStruct.action);
+                    //Log.d(TAG, "pointStruct.penColor: " + pointStruct.penColor);
+                    //Log.d(TAG, "pointStruct.penWidth:" + pointStruct.penWidth);
+                    mPaint.setStrokeWidth(pointStruct.penWidth);
+                    setPenColor(pointStruct.penColor);
+                    mCanvas.drawLine(pointStruct.x, pointStruct.y, mLastX, mLastY, mPaint);
                 } else {
                     mCanvas.drawLine(pointStruct.x, pointStruct.y, mLastX, mLastY, mEraserPaint);
                 }
@@ -339,15 +337,15 @@ public class NoteView extends View {
                         // TODO Auto-generated catch block
                         e.printStackTrace();
                     }
-                    while ((size - mCount) >0) {
+                    while ((mPointList.size() - mCount) > 0) {
                         //Log.d(TAG, "mPointList.size(): " + mPointList.size());
                         //Log.d(TAG, "mCount: " + mCount);
-                        PointStruct pointStruct = mPointList.get(mCount);
-                        //Log.d(TAG, "---penThread---x,y,action: " + pointStruct.x + "," +pointStruct.y + "," + pointStruct.action);
-                        if (pointStruct != null) {
-                            drawPoint(pointStruct);
-                        }
-                        mCount++;
+                            PointStruct pointStruct = mPointList.get(mCount);
+                            //Log.d(TAG, "---penThread---x,y,action: " + pointStruct.x + "," +pointStruct.y + "," + pointStruct.action);
+                            if (pointStruct != null) {
+                                drawPoint(pointStruct);
+                            }
+                            mCount++;
                     }
                 }
                 try {
@@ -365,9 +363,9 @@ public class NoteView extends View {
             //把最后一条线段数据添加到mRevokeNoteList中
             mRevokeNoteList.add(mNoteList.get(mNoteList.size() - 1));
             //mNoteList删除最后一条数据
-            Log.d(TAG, "mNoteList1: " + mNoteList.size());
+            Log.d(TAG, "mNoteList.size1: " + mNoteList.size());
             mNoteList.remove(mNoteList.size() - 1);
-            Log.d(TAG, "mNoteList2: " + mNoteList.size());
+            Log.d(TAG, "mNoteList.size2: " + mNoteList.size());
             mBitmap.eraseColor(Color.TRANSPARENT);
             postInvalidate();
             try {
@@ -389,6 +387,32 @@ public class NoteView extends View {
         }
     }
 
+    public void reDo() {
+        Log.d(TAG, "mRevokeNoteList.size: " + mRevokeNoteList.size());
+        if(mRevokeNoteList.size() > 0) {
+            mNoteList.add(mRevokeNoteList.get(mRevokeNoteList.size() - 1));
+            mRevokeNoteList.remove(mRevokeNoteList.size() - 1);
+            mBitmap.eraseColor(Color.TRANSPARENT);
+            postInvalidate();
+            try {
+                Thread.sleep(500);
+            } catch (InterruptedException e) {
+                // TODO Auto-generated catch block
+                e.printStackTrace();
+            }
+            //遍历删除后的mNoteList
+            for(ArrayList<PointStruct> list : mNoteList) {
+                for(PointStruct pointStruct : list) {
+                    //Log.d(TAG, "pointStruct.x: " + pointStruct.x + ",pointStruct.y:" + pointStruct.y
+                    //+ ",pointStruct.action:" + pointStruct.action);
+                    drawPoint(pointStruct);
+                }
+            }
+        } else {
+            Log.d(TAG, "mRevokeNoteList.size <= 0 ");
+        }
+    }
+
     public void changeBackground() {
         mDrawable++;
         Drawable drawable = getResources().getDrawable(mDrawableIDs[mDrawable]);
@@ -398,5 +422,172 @@ public class NoteView extends View {
         handler.sendMessage(changeBGMessage);
         if(mDrawable >= 9)
             mDrawable = 0;
+    }
+
+    public void savePicture(String path, String pictureName) {
+        Bitmap newBitmap = Bitmap.createBitmap(mBitmap);
+        Canvas canvas = new Canvas(newBitmap);
+        Paint paint = new Paint();
+        paint.setColor(Color.WHITE);
+        canvas.drawRect(0, 0, mBitmap.getWidth(), mBitmap.getHeight(), paint);
+        paint = new Paint();
+        canvas.drawBitmap(mBitmap, 0, 0, paint);
+        canvas.save();
+        // 存储新合成的图片
+        canvas.restore();
+        File appDir = new File(Environment.getExternalStorageDirectory(), path);
+        if (!appDir.exists()) {
+            appDir.mkdir();
+        }
+        String fileName = pictureName + ".jpg";
+        File file = new File(appDir, fileName);
+        try {
+            FileOutputStream fos = new FileOutputStream(file);
+            newBitmap.compress(Bitmap.CompressFormat.JPEG, 100, fos);
+            fos.flush();
+            fos.close();
+        } catch (FileNotFoundException e) {
+            e.printStackTrace();
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        /*if(mDrawable == -1) {
+            Canvas canvas = new Canvas();
+            Paint paint = new Paint();
+            canvas.drawBitmap(mBitmap, 0, 0, paint);
+            canvas.save();
+            // 存储新合成的图片
+            canvas.restore();
+            File appDir = new File(Environment.getExternalStorageDirectory(), path);
+            if (!appDir.exists()) {
+                appDir.mkdir();
+            }
+            String fileName = pictureName + ".jpg";
+            File file = new File(appDir, fileName);
+            try {
+                FileOutputStream fos = new FileOutputStream(file);
+                mBitmap.compress(Bitmap.CompressFormat.JPEG, 100, fos);
+                fos.flush();
+                fos.close();
+            } catch (FileNotFoundException e) {
+                e.printStackTrace();
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
+        } else {
+            Log.d(TAG, "save: ");
+            Drawable drawable = getResources().getDrawable(mDrawableIDs[mDrawable]);
+            int drawableWidth = drawable.getIntrinsicWidth();
+            int drawableHeight = drawable.getIntrinsicHeight();
+            Bitmap drawableBitmap = drawable2Bitmap(drawable).
+                    copy(Bitmap.Config.ARGB_8888, true);
+            Bitmap bgBitmap = setBitmap(drawableBitmap, drawableWidth, drawableHeight, mViewWidth, mViewHeight);
+            Bitmap newBitmap = Bitmap.createBitmap(bgBitmap);
+            Canvas canvas = new Canvas(newBitmap);
+            Paint paint = new Paint();
+            paint.setColor(Color.GRAY);
+            paint.setAlpha(20);
+            //canvas.drawRect(0, 0, bgBitmap.getWidth(), bgBitmap.getHeight(), paint);
+            //paint = new Paint();
+            canvas.drawBitmap(mBitmap, 0, 0, paint);
+            canvas.save();
+            // 存储新合成的图片
+            canvas.restore();
+            File appDir = new File(Environment.getExternalStorageDirectory(), path);
+            if (!appDir.exists()) {
+                appDir.mkdir();
+            }
+            String fileName = pictureName + ".jpg";
+            File file = new File(appDir, fileName);
+            try {
+                FileOutputStream fos = new FileOutputStream(file);
+                newBitmap.compress(Bitmap.CompressFormat.JPEG, 100, fos);
+                fos.flush();
+                fos.close();
+            } catch (FileNotFoundException e) {
+                e.printStackTrace();
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
+        }*/
+    }
+
+    public void savePointInfo(String path, String pictureName) {
+        /*SharedPreferences sp = mContext.getSharedPreferences("SP_PointList", Activity.MODE_PRIVATE);
+        Gson gson = new Gson();
+        String jsonStr = gson.toJson(mPointList);
+        Log.d(TAG, "mPointList.size: " + mPointList.size());
+        SharedPreferences.Editor editor = sp.edit();
+        editor.putString("Key_PointList", jsonStr);
+        editor.commit();*/
+        FileOutputStream fileOutputStream = null;
+        ObjectOutputStream objectOutputStream = null;
+        try {
+            File appDir = new File(Environment.getExternalStorageDirectory(), path);
+            if (!appDir.exists()) {
+                appDir.mkdir();
+            }
+            String fileName = pictureName + ".txt";
+            File file = new File(appDir, fileName);
+            fileOutputStream = new FileOutputStream(file.toString());  //新建一个内容为空的文件
+            objectOutputStream = new ObjectOutputStream(fileOutputStream);
+            Log.d(TAG, "mNoteList.size: " + mNoteList.size());
+            objectOutputStream.writeObject(mNoteList);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        if (objectOutputStream != null) {
+            try {
+                objectOutputStream.close();
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
+        }
+        if (fileOutputStream != null) {
+            try {
+                fileOutputStream.close();
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
+        }
+    }
+
+    public void getPointInfo() {
+        /*ArrayList<PointStruct> list = new ArrayList<PointStruct>();
+        SharedPreferences sp = mContext.getSharedPreferences("SP_PointList", Activity.MODE_PRIVATE);
+        String strJson = sp.getString("Key_PointList", "");
+        if(strJson != "") {
+            Gson gson = new Gson();
+            list = gson.fromJson(strJson, new TypeToken<List<PointStruct>>() {}.getType());
+        }
+        Log.d(TAG, "list.size: " + list.size());*/
+        ArrayList<ArrayList<PointStruct>> list = new ArrayList<ArrayList<PointStruct>>();
+        ObjectInputStream objectInputStream = null;
+        ArrayList<PointStruct> savedArrayList = new ArrayList<>();
+        try {
+            FileInputStream fs = new FileInputStream("/mnt/sdcard/NoteDemo/picture.txt");
+            objectInputStream = new ObjectInputStream(fs);
+            list = (ArrayList<ArrayList<PointStruct>>) objectInputStream.readObject();
+            Log.d(TAG, "list.size: " + list.size());
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    public void setmBitmap(Bitmap bitmap) {
+        mRecoveryBitmap = bitmap;
+    }
+
+    public void setPenColor(int penColor) {
+        if (penColor == PointStruct.PEN_BLACK_COLOR) {
+            mPaint.setColor(Color.BLACK);
+        } else if (penColor == PointStruct.PEN_BULE_COLOR) {
+            mPaint.setColor(Color.BLUE);
+        } else if (penColor == PointStruct.PEN_GREEN_COLOR) {
+            mPaint.setColor(Color.GREEN);
+        } else if (penColor == PointStruct.PEN_RED_COLOR) {
+            mPaint.setColor(Color.RED);
+        }
     }
 }

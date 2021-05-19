@@ -25,10 +25,12 @@ import android.util.DisplayMetrics;
 import android.util.Log;
 import android.view.KeyEvent;
 import android.view.View;
+import android.widget.AdapterView;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.CompoundButton;
 import android.widget.LinearLayout;
+import android.widget.Spinner;
 import android.widget.Toast;
 import java.io.File;
 import java.io.FileInputStream;
@@ -46,10 +48,16 @@ public class MainActivity extends Activity {
     private static Handler mHandler;
 
     public static NoteView mView;
+    private Button mTestBtn;
+    private Button mSaveBtn;
     private Button mBackgroundBtn;
+    private Button mRecoveryBtn;
     private Button mCancelBtn;
+    private Button mDumpBtn;
     private Button mUndoBtn;
+    private Button mRedoBtn;
     private Button mClearBtn;
+    private Spinner mPenColorSp;
     private CheckBox mStrokesCheck;
     private CheckBox mEraserCheck;
 
@@ -66,7 +74,6 @@ public class MainActivity extends Activity {
     private final static int mEraserMode = 4;//橡皮擦模式
 
     private boolean buttonLock = false;
-    private static final int CHANGE_BACKGROUND = 0;
     private static final int USB_ATTACHED = 1;
     private BroadcastReceiver mBatInfoReceiver;
     private static final String ACTION_USB_STATE = "android.hardware.usb.action.USB_STATE";
@@ -116,6 +123,7 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
         mContext = MainActivity.this;
+        mView = (NoteView) findViewById(R.id.note_view);
         //设置竖屏
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         mNativeJNI = new NoteJNI(mContext);
@@ -137,6 +145,71 @@ public class MainActivity extends Activity {
             }
         });
 
+        /*mTestBtn = (Button) findViewById(R.id.test);
+        mTestBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                new Thread(){
+                    @Override
+                    public void run() {
+                        if(!buttonLock) {
+                            //buttonLock = true;
+                            //需要在子线程中处理的逻辑
+                            mNativeJNI.native_set_is_drawing(1);
+                            if(canTestDraw) {
+                                Log.d(TAG, "canTestDraw: " + canTestDraw);
+                                canTestDraw = false;
+                                mNativeJNI.native_test_draw(true);
+                            } else {
+                                Log.d(TAG, "canTestDraw: " + canTestDraw);
+                                canTestDraw = true;
+                                mNativeJNI.native_test_draw(false);
+                            }
+                            mNativeJNI.native_set_is_drawing(0);
+                            //buttonLock = false;
+                        }
+                    }
+                }.start();
+            }
+        });*/
+
+        /*mSaveBtn = (Button) findViewById(R.id.save);
+        mSaveBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                new Thread(){
+                    @Override
+                    public void run() {
+                        if(!buttonLock) {
+                            buttonLock = true;
+                            //需要在子线程中处理的逻辑
+                            mView.savePicture("NoteDemo", "picture");
+                            mView.savePointInfo("NoteDemo", "picture");
+                            buttonLock = false;
+                        }
+                    }
+                }.start();
+            }
+        });*/
+
+        /*mDumpBtn = (Button) findViewById(R.id.dump);
+        mDumpBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                new Thread(){
+                    @Override
+                    public void run() {
+                        if(!buttonLock) {
+                            buttonLock = true;
+                            //需要在子线程中处理的逻辑
+                            mNativeJNI.native_dump();
+                            buttonLock = false;
+                        }
+                    }
+                }.start();
+            }
+        });*/
+
         mCancelBtn = (Button) findViewById(R.id.cancel);
         mCancelBtn.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -156,11 +229,39 @@ public class MainActivity extends Activity {
                         if(!buttonLock) {
                             buttonLock = true;
                             //需要在子线程中处理的逻辑
-                            mNativeJNI.native_set_is_drawing(1);
-                            mNativeJNI.native_change_overlay(1);
+                            mNativeJNI.native_is_handwriting_enable(false);
+                            mNativeJNI.native_is_overlay_enable(true);
                             mView.unDo();
                             mNativeJNI.native_undo(mTop, mRight, mBottom, mLeft);
-                            mNativeJNI.native_set_is_drawing(0);
+                            mNativeJNI.native_is_handwriting_enable(true);
+                            try {
+                                Thread.sleep(300);
+                            } catch (InterruptedException e) {
+                                // TODO Auto-generated catch block
+                                e.printStackTrace();
+                            }
+                            buttonLock = false;
+                        }
+                    }
+                }.start();
+            }
+        });
+
+        mRedoBtn = (Button) findViewById(R.id.redo);
+        mRedoBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                new Thread(){
+                    @Override
+                    public void run() {
+                        if(!buttonLock) {
+                            buttonLock = true;
+                            //需要在子线程中处理的逻辑
+                            mNativeJNI.native_is_handwriting_enable(false);
+                            mNativeJNI.native_is_overlay_enable(true);
+                            mView.reDo();
+                            mNativeJNI.native_redo(mTop, mRight, mBottom, mLeft);
+                            mNativeJNI.native_is_handwriting_enable(true);
                             try {
                                 Thread.sleep(300);
                             } catch (InterruptedException e) {
@@ -206,35 +307,62 @@ public class MainActivity extends Activity {
             @Override
             public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
                 if(isChecked) {
-                    mNativeJNI.native_set_is_drawing(1);
-                    Log.d(TAG, "sleep done: ");
+                    mNativeJNI.native_is_handwriting_enable(false);
                     NoteView.isEraserEnable = true;
                     mNativeJNI.native_eraser(true);
                     mView.postInvalidate();
                     try {
-                        Thread.sleep(800);
+                        sleep(800);
                     } catch (InterruptedException e) {
                         // TODO Auto-generated catch block
                         e.printStackTrace();
                     }
-                    mNativeJNI.native_set_is_drawing(0);
+                    mNativeJNI.native_is_handwriting_enable(true);
                 } else {
-                    mNativeJNI.native_set_is_drawing(1);
+                    mNativeJNI.native_is_handwriting_enable(false);
                     NoteView.isEraserEnable = false;
                     mNativeJNI.native_eraser(false);
                     mView.postInvalidate();
                     try {
-                        Thread.sleep(800);
+                        sleep(800);
                     } catch (InterruptedException e) {
                         // TODO Auto-generated catch block
                         e.printStackTrace();
                     }
-                    mNativeJNI.native_set_is_drawing(0);
+                    mNativeJNI.native_is_handwriting_enable(true);
                 }
             }
         });
 
-        mView = (NoteView) findViewById(R.id.note_view);
+        mPenColorSp = (Spinner) findViewById(R.id.pen_color_spinner);
+        mPenColorSp.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int pos, long id) {
+                switch (pos) {
+                    case 0:
+                        mView.setPenColor(PointStruct.PEN_BLACK_COLOR);
+                        mNativeJNI.native_set_pen_color(true, PointStruct.PEN_BLACK_COLOR);
+                        break;
+                    case 1:
+                        mView.setPenColor(PointStruct.PEN_BULE_COLOR);
+                        mNativeJNI.native_set_pen_color(true, PointStruct.PEN_BULE_COLOR);
+                        break;
+                    case 2:
+                        mView.setPenColor(PointStruct.PEN_GREEN_COLOR);
+                        mNativeJNI.native_set_pen_color(true, PointStruct.PEN_GREEN_COLOR);
+                        break;
+                    case 3:
+                        mView.setPenColor(PointStruct.PEN_RED_COLOR);
+                        mNativeJNI.native_set_pen_color(true, PointStruct.PEN_RED_COLOR);
+                        break;
+                }
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {
+            }
+        });
+
         DisplayMetrics metrics = new DisplayMetrics();
         metrics = getApplicationContext().getResources().getDisplayMetrics();
         mScreenW = metrics.widthPixels;
@@ -302,13 +430,14 @@ public class MainActivity extends Activity {
     @Override
     public void onResume() {
         Log.d(TAG, "Flash test : +++++++ onResume()");
+        mNativeJNI.native_is_overlay_enable(true);
         super.onResume();
     }
 
     @Override
     public void onPause() {
         Log.d(TAG, "Flash test : +++++++ onPause()");
-        mNativeJNI.native_change_overlay(0);
+        mNativeJNI.native_is_overlay_enable(false);
         super.onPause();
     }
 

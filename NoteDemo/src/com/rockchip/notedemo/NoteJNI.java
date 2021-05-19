@@ -26,16 +26,19 @@ public class NoteJNI {
     public native int native_exit();
     public native int native_clear(int clearMode);
     public native int native_undo(int left, int top, int right, int bottom);
+    public native int native_redo(int left, int top, int right, int bottom);
     public native int native_redraw(int left, int top, int right, int bottom);
     public native int native_eraser(boolean isEraserEnable);
-    public native int native_set_is_drawing(int isDrawing);
+    public native int native_is_handwriting_enable(boolean isHangdWritingEnable);
     public native int native_recovery(int left, int top, int right, int bottom);
-    public native int native_change_overlay(int isEnableOverlay);
+    public native int native_is_overlay_enable(boolean isOverlayEnable);
     public native int native_strokes(boolean isStrokesEnable);
     public native int native_dump();
     public native int native_test_draw(boolean isTest);
     public native int native_show_draw_point(int left, int top, int right, int bottom);
     public static native ArrayList<PointStruct> native_get_notelist();
+    public native int native_set_pen_width(int penWidth);
+    public native int native_set_pen_color(boolean isInitColor, int penColor);
 
     public NoteJNI(Context context) {
         Log.d(TAG, "NoteJNI");
@@ -65,6 +68,7 @@ public class NoteJNI {
 
     public static void receiveWritingDataEvent(int x, int y, int pressedValue, int penColor, int penWidth,
                                                int action, boolean isEraserEnable, boolean isStrokesEnable) {
+        //Log.d(TAG, "action: " + action);
         //Convert handwriting data
         int Android_X = mScreenW - y;
         int Android_Y = x - UI_Height;
@@ -76,25 +80,6 @@ public class NoteJNI {
         msg.what = MSG_FLAG_DRAW;
         msg.obj = (Object) pointStruct;
         msg.sendToTarget();
-    }
-
-    public static void receiveUpActionEvent() {
-        //MainActivity.mView.postInvalidate();
-        //native_change_overlay(0);
-    }
-
-    public static void forceUpdateJava() {
-        Log.d(TAG, "forceUpdateJava: ");
-        //Log.d(TAG, "Flash test : ++++++++++ receiveEMREvent() (x, y, press, acttion) = (" + x + ", " + y + ",  " + press + ", " + action + ")");
-        /*Log.d(TAG,"forceUpdateJava");
-		if(mPointHandler == null) {
-            Log.i(TAG, "Flash test : ++++ forceUpdateJava() mPointHandler is null");
-            return;
-        }
-
-        Message msg = mPointHandler.obtainMessage();
-        msg.what = MSG_FLAG_UPDATE;
-        msg.sendToTarget();*/
     }
 
     public void setPointHandler(Handler handler) {
