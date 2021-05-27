@@ -42,7 +42,6 @@
 
 using namespace android;
 
-#if 1
 #define EINK_FB_SIZE		0x400000 /* 4M */
 
 /*
@@ -63,7 +62,7 @@ using namespace android;
  * And if you want to add new refresh modes, please appended to the tail.
  */
 enum panel_refresh_mode {
-    EPD_AUTO			= 0,
+    EPD_AUTO		= 0,
     EPD_OVERLAY		= 1,
     EPD_FULL_GC16		= 2,
     EPD_FULL_GL16		= 3,
@@ -75,21 +74,13 @@ enum panel_refresh_mode {
     EPD_PART_GLR16		= 9,
     EPD_PART_GLD16		= 10,
     EPD_PART_GCC16		= 11,
-    EPD_A2				= 12,
-    EPD_A2_DITHER		= 13,
-    EPD_DU				= 14,
-    EPD_RESET			= 15,
-    EPD_SUSPEND		= 16,
-    EPD_RESUME			= 17,
-    EPD_POWER_OFF		= 18,
-    EPD_FULL_DIRECT	= 19,
-    EPD_PART_DIRECT	= 20,
-    EPD_A2_DIRECT		= 21,
-    EPD_DU_DIRECT		= 22,
-    EPD_AUTO_DIRECT	= 23,
-    EPD_OVERLAY_DIRECT	= 24,
-    EPD_PART_EINK		= 25,
-    EPD_FULL_EINK		= 26,
+    EPD_A2			= 12,
+    EPD_DU			= 13,
+    EPD_RESET		= 14,
+    EPD_SUSPEND		= 15,
+    EPD_RESUME		= 16,
+    EPD_POWER_OFF		= 17,
+    EPD_OVERLAY_WHITE = 18,
 };
 
 /*
@@ -109,60 +100,12 @@ struct ebc_buf_info_t {
     int height_mm;
 };
 
-#else
-#define GET_EBC_BUFFER 0x7000
-#define SET_EBC_SEND_BUFFER 0x7001
-#define GET_EBC_BUFFER_INFO 0x7003
-#define ENABLE_EBC_OVERLAY (0x7007)
-#define DISABLE_EBC_OVERLAY (0x7008)
-
-#define EPD_NULL            (-1)
-#define EPD_AUTO            (0)
-#define EPD_FULL            (1)
-#define EPD_A2              (2)
-#define EPD_PART            (3)
-#define EPD_FULL_DITHER     (4)
-#define EPD_RESET           (5)
-#define EPD_BLACK_WHITE     (6)
-#define EPD_BG            (7)
-#define EPD_BLOCK           (8)
-#define EPD_FULL_WIN        (9)
-#define EPD_OED_PART		(10)
-#define EPD_DIRECT_PART     (11)
-#define EPD_DIRECT_A2       (12)
-#define EPD_STANDBY			(13)
-#define EPD_POWEROFF        (14)
-#define EPD_NOPOWER        (15)
-#define EPD_AUTO_BG        (16)
-
-/*android use struct*/
-struct ebc_buf_info_t {
-    int offset;
-    int epd_mode;
-    int height;
-    int width;
-    int vir_height;
-    int vir_width;
-    int fb_width;
-    int fb_height;
-    int color_panel;
-    int left;
-    int top;
-    int right;
-    int bottom;
-    int rotate;
-    int width_mm;
-    int height_mm;
-} __packed;
-#endif
-
 struct win_coordinate {
     int left;
     int top;
     int right;
     int bottom;
 };
-
 
 class CommitWorker : public Worker
 {
@@ -176,6 +119,7 @@ public:
     void set_first_win_info();
     void init_draw_win_info(int x1, int y1, int x2, int y2);
     void setPenWidth(int width);
+    void setPenColor(int color);
     void clearScreen(bool isSendBuffer);
     void dump(void);
     void IsOverlayEnable(bool isOverlayEnable);
@@ -184,25 +128,14 @@ protected:
     void Routine() override;
 
 private:
-
     void onFirstRef();
-
-
-
     void *ebc_buffer_base = NULL;
     struct ebc_buf_info_t ebc_buf_info;
-    //void *rgba_buffer;
-    //int *gray16_buffer;
     win_coordinate win_info;
     int last_x = 0;
     int last_y = 0;
     bool update_enable = false;
     int pen_width;
+    int pen_color = 0;
 };
-
-//default draw 1byte gray image, if you want to use rgba image open following define
-//#define SKIA_DRAW_RGB_IMAGE
-
 #endif
-
-

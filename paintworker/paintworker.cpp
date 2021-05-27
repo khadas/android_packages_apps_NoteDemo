@@ -160,7 +160,7 @@ int PaintWorker::Init(int left, int top, int right, int bottom)
     if(ioctl(fd, EBC_GET_BUFFER_INFO,&ebc_buf_info)!=0) {
         ALOGE("GET_EBC_BUFFER failed\n");
     }
-    if (ebc_buf_info.panel_color) {
+    if (ebc_buf_info.panel_color == 2) {
         rgba_buffer = (void *)malloc(ebc_buf_info.width * ebc_buf_info.height * 4);
         memset(rgba_buffer,0xff,ebc_buf_info.width * ebc_buf_info.height * 4);
         bitmap.allocN32Pixels(ebc_buf_info.width, ebc_buf_info.height);
@@ -505,12 +505,19 @@ void PaintWorker::SetPenColor(bool isInitColor, int color)
         this->pen_color = color;
     if (color == PEN_BLACK_COLOR) {
         mPaint.setARGB(255, 0, 0, 0);
-    } else if (color == PEN_BULE_COLOR) {
+        commitWorker.setPenColor(PEN_BLACK_COLOR);
+    } else if (color == PEN_BLUE_COLOR) {
         mPaint.setARGB(255, 0, 0, 255);
+        commitWorker.setPenColor(PEN_BLUE_COLOR);
     } else if (color == PEN_GREEN_COLOR) {
         mPaint.setARGB(255, 0, 255, 0);
+        commitWorker.setPenColor(PEN_GREEN_COLOR);
     } else if (color == PEN_RED_COLOR) {
         mPaint.setARGB(255, 255, 0, 0);
+        commitWorker.setPenColor(PEN_RED_COLOR);
+    } else if (color == PEN_WHITE_COLOR) {
+        mPaint.setARGB(255, 0, 0, 0);
+        commitWorker.setPenColor(PEN_WHITE_COLOR);
     }
 }
 

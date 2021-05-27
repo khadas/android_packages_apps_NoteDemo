@@ -106,7 +106,7 @@ private:
 #define PEN_ALPHA_COLOR 0
 #define PEN_BLACK_COLOR 1
 #define PEN_WHITE_COLOR 2
-#define PEN_BULE_COLOR 3
+#define PEN_BLUE_COLOR 3
 #define PEN_GREEN_COLOR 4
 #define PEN_RED_COLOR 5
 

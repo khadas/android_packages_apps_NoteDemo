@@ -48,6 +48,7 @@
 #include <ui/Region.h>
 #include <utils/Log.h>
 #include <utils/Timers.h>
+#include <paintworker.h>
 
 using namespace android;
 
@@ -146,24 +147,50 @@ void Rgb888_to_color_eink2(char *dst, int *src, int fb_height, int fb_width, int
 	}
 }
 
-void Luma8bit_to_4bit_fix(short int  *src,  char *dst, int w)
+void Luma8bit_to_4bit_bw(short int  *src,  char *dst, int w)
 {
     int i;
     int g0, g1;
     int src_data;
 
-    for(i=0; i<w; i+=2) {
+    for (i = 0; i < w; i += 2) {
         src_data =  *src++;
-        g0 = src_data&0x0f;
+        g0 = src_data & 0x0f;
 
-        g1 = ((src_data&0x0f00)>>4);
+        g1 = ((src_data & 0x0f00) >> 4);
 
-        *dst++ = g1|g0;
+        *dst++ = g1 | g0;
+    }
+}
+
+void Luma8bit_to_4bit_gray(short int  *src,  char *dst, int w, int parity)
+{
+    int i;
+    int g0, g1;
+    int src_data;
+
+    for (i = 0; i < w; i += 2) {
+        src_data =  *src++;
+        g0 = src_data & 0x0f;
+        if (g0 != 0x0f) {
+            if (parity)
+                g0 = 0x0f;
+            else
+                g0 = 0x00;
+        }
+        g1 = ((src_data & 0x0f00) >> 4);
+        if (g1 != 0xf0) {
+            if (parity)
+                g1 = 0x00;
+            else
+                g1 = 0xf0;
+        }
+        *dst++ = g1 | g0;
     }
 }
 
 void gray256_to_gray2_fix(uint8_t *dst, uint8_t *src, int panel_h, int panel_w,
-                          int vir_width, Region region)
+                          int vir_width, Region region, int pen_color)
 {
     size_t count = 0;
     const Rect* rects = region.getArray(&count);
@@ -182,8 +209,10 @@ void gray256_to_gray2_fix(uint8_t *dst, uint8_t *src, int panel_h, int panel_w,
             w -=  (offset_dst + w) % 2;
         }
         for (int h = rects[i].top; h <= rects[i].bottom && h < panel_h; h++) {
-            //LOGE("jeffy Luma8bit_to_4bit_row_2, w:%d, offset:%d, offset_dst:%d", w, offset, offset_dst);
-            Luma8bit_to_4bit_fix((short int*)(src + offset), (char*)(dst + (offset_dst >> 1)), w);
+            if (pen_color > 2)
+                Luma8bit_to_4bit_gray((short int*)(src + offset), (char*)(dst + (offset_dst >> 1)), w, h&1);
+            else
+                Luma8bit_to_4bit_bw((short int*)(src + offset), (char*)(dst + (offset_dst >> 1)), w);
             offset += panel_w;
             offset_dst += vir_width;
         }
@@ -260,6 +289,12 @@ void CommitWorker::set_path_buffer(void *path_buffer)
 void CommitWorker::setPenWidth(int width)
 {
     pen_width = width + 10;
+}
+
+void CommitWorker::setPenColor(int color)
+{
+    pen_color = color;
+    ALOGE("lyx:----------pen_color = %d\n", pen_color);
 }
 
 void CommitWorker::set_point_info(int x, int y)
@@ -344,13 +379,12 @@ void CommitWorker::Routine()
 
         Rect rect = Rect(buf_info.win_x1, buf_info.win_y1, buf_info.win_x2, buf_info.win_y2);
         Region region = Region(rect);
-        buf_info.epd_mode = EPD_OVERLAY;
+        buf_info.epd_mode = (pen_color == PEN_WHITE_COLOR) ? EPD_OVERLAY_WHITE : EPD_OVERLAY;
 
-        if (ebc_buf_info.panel_color)
+        if (ebc_buf_info.panel_color == 2)
             Rgb888_to_color_eink2((char *)gray16_buffer, (int *)rgba_buffer, ebc_buf_info.height, ebc_buf_info.width, ebc_buf_info.width, &rect);
-            //rgb888_to_gray2_fix((uint8_t *)(gray16_buffer), (uint8_t *)rgba_buffer, ebc_buf_info.height, ebc_buf_info.width,ebc_buf_info.width,region);
         else
-            gray256_to_gray2_fix((uint8_t *)(gray16_buffer), (uint8_t *)rgba_buffer, ebc_buf_info.height, ebc_buf_info.width,ebc_buf_info.width,region);
+            gray256_to_gray2_fix((uint8_t *)(gray16_buffer), (uint8_t *)rgba_buffer, ebc_buf_info.height, ebc_buf_info.width,ebc_buf_info.width,region,pen_color);
 
         if(ioctl(ebc_fd, EBC_SEND_OSD_BUFFER,&buf_info)!=0) {
             fprintf(stderr,"SET_EBC_SEND_BUFFER failed\n");
@@ -367,12 +401,11 @@ void CommitWorker::Routine()
     }
 }
 
-
 void CommitWorker::clearScreen(bool isSendBuffer)
 {
     ALOGD("---zc---clearScreen");
 
-    if (ebc_buf_info.panel_color)
+    if (ebc_buf_info.panel_color == 2)
         memset(rgba_buffer, 0xff, ebc_buf_info.height * ebc_buf_info.width * 4);
     else
         memset(rgba_buffer, 0xff, ebc_buf_info.height * ebc_buf_info.width);
@@ -409,7 +442,7 @@ void CommitWorker::dump(void)
     if(NULL == rgba_buffer) 
         ALOGD("NULL == rgba_buffer");
     if (file) {
-        if (ebc_buf_info.panel_color)
+        if (ebc_buf_info.panel_color == 2)
             fwrite(rgba_buffer, ebc_buf_info.height * ebc_buf_info.width * 4, 1, file);
         else
             fwrite(rgba_buffer, ebc_buf_info.height * ebc_buf_info.width, 1, file);
