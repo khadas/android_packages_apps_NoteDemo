@@ -113,6 +113,10 @@ public class MainActivity extends Activity {
             mTop = mScreenH - mView.getHeight();
             mRight = 0;
             mBottom = mScreenH;
+            /*mLeft = 0;
+            mTop = 0;
+            mRight = mView.getHeight();
+            mBottom = mScreenH;*/
             mView.initNative(new Rect(mLeft, mTop, mRight, mBottom));
         }
     };
@@ -231,8 +235,10 @@ public class MainActivity extends Activity {
                             //需要在子线程中处理的逻辑
                             mNativeJNI.native_is_handwriting_enable(false);
                             mNativeJNI.native_is_overlay_enable(true);
+                            mNativeJNI.native_clear(0);
                             mView.unDo();
-                            mNativeJNI.native_undo(mTop, mRight, mBottom, mLeft);
+                            //mNativeJNI.native_undo(mLeft, mTop, mRight, mBottom);
+                            //mNativeJNI.native_undo(mTop, mRight, mBottom, mLeft);
                             mNativeJNI.native_is_handwriting_enable(true);
                             try {
                                 Thread.sleep(300);
@@ -258,9 +264,11 @@ public class MainActivity extends Activity {
                             buttonLock = true;
                             //需要在子线程中处理的逻辑
                             mNativeJNI.native_is_handwriting_enable(false);
-                            mNativeJNI.native_is_overlay_enable(true);
+                            //mNativeJNI.native_is_overlay_enable(true);
+                            mNativeJNI.native_clear(0);
                             mView.reDo();
-                            mNativeJNI.native_redo(mTop, mRight, mBottom, mLeft);
+                            //mNativeJNI.native_redo(mTop, mRight, mBottom, mLeft);
+                            //mNativeJNI.native_redo(mLeft, mTop, mRight, mBottom);
                             mNativeJNI.native_is_handwriting_enable(true);
                             try {
                                 Thread.sleep(300);
@@ -294,9 +302,11 @@ public class MainActivity extends Activity {
             public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
                 if(isChecked) {
                     NoteView.isStrokesEnable = true;
+                    mNativeJNI.native_clear(0);
                     mNativeJNI.native_strokes(true);
                 } else {
                     NoteView.isStrokesEnable = false;
+                    mNativeJNI.native_clear(0);
                     mNativeJNI.native_strokes(false);
                 }
             }
@@ -308,27 +318,29 @@ public class MainActivity extends Activity {
             public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
                 if(isChecked) {
                     mNativeJNI.native_is_handwriting_enable(false);
-                    NoteView.isEraserEnable = true;
+                    mNativeJNI.native_clear(0);
+                    //NoteView.isEraserEnable = true;
                     mNativeJNI.native_eraser(true);
-                    mView.postInvalidate();
-                    try {
+                    //mView.postInvalidate();
+                    /*try {
                         sleep(800);
                     } catch (InterruptedException e) {
                         // TODO Auto-generated catch block
                         e.printStackTrace();
-                    }
+                    }*/
                     mNativeJNI.native_is_handwriting_enable(true);
                 } else {
                     mNativeJNI.native_is_handwriting_enable(false);
-                    NoteView.isEraserEnable = false;
+                    mNativeJNI.native_clear(0);
+                    //NoteView.isEraserEnable = false;
                     mNativeJNI.native_eraser(false);
-                    mView.postInvalidate();
-                    try {
+                    //mView.postInvalidate();
+                    /*try {
                         sleep(800);
                     } catch (InterruptedException e) {
                         // TODO Auto-generated catch block
                         e.printStackTrace();
-                    }
+                    }*/
                     mNativeJNI.native_is_handwriting_enable(true);
                 }
             }
@@ -340,20 +352,29 @@ public class MainActivity extends Activity {
             public void onItemSelected(AdapterView<?> parent, View view, int pos, long id) {
                 switch (pos) {
                     case 0:
+                        mNativeJNI.native_clear(0);
                         mView.setPenColor(PointStruct.PEN_BLACK_COLOR);
                         mNativeJNI.native_set_pen_color(true, PointStruct.PEN_BLACK_COLOR);
                         break;
                     case 1:
+                        mNativeJNI.native_clear(0);
                         mView.setPenColor(PointStruct.PEN_BULE_COLOR);
                         mNativeJNI.native_set_pen_color(true, PointStruct.PEN_BULE_COLOR);
                         break;
                     case 2:
+                        mNativeJNI.native_clear(0);
                         mView.setPenColor(PointStruct.PEN_GREEN_COLOR);
                         mNativeJNI.native_set_pen_color(true, PointStruct.PEN_GREEN_COLOR);
                         break;
                     case 3:
+                        mNativeJNI.native_clear(0);
                         mView.setPenColor(PointStruct.PEN_RED_COLOR);
                         mNativeJNI.native_set_pen_color(true, PointStruct.PEN_RED_COLOR);
+                        break;
+                    case 4:
+                        mNativeJNI.native_clear(0);
+                        mView.setPenColor(PointStruct.PEN_WHITE_COLOR);
+                        mNativeJNI.native_set_pen_color(true, PointStruct.PEN_WHITE_COLOR);
                         break;
                 }
             }

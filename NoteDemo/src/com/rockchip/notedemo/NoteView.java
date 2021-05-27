@@ -108,6 +108,7 @@ public class NoteView extends View {
                 canvas.drawBitmap(mRecoveryBitmap, 0, 0, null);
                 isRecoveryEnable = false;
             } else {
+                Log.d(TAG, "onDraw: ");
                 canvas.drawBitmap(mBitmap, 0, 0, null);
             }
             if (isChangeOverlay && !isEraserEnable) {
@@ -265,11 +266,13 @@ public class NoteView extends View {
         } else if (pointStruct.action == PointStruct.ACTION_UP) {
             mLastX = 0;
             mLastY = 0;
+            postInvalidate();
             //Log.d(TAG, "up");
             //mNativeJNI.native_change_overlay(0);
         } else if (pointStruct.action == PointStruct.ACTION_OUT) {
             mLastX = 0;
             mLastY = 0;
+            postInvalidate();
             //Log.d(TAG, "out");
         } else if (pointStruct.action == PointStruct.ACTION_TOOL_UP) {
             //Log.d(TAG, "tool up: ");
@@ -367,7 +370,7 @@ public class NoteView extends View {
             mNoteList.remove(mNoteList.size() - 1);
             Log.d(TAG, "mNoteList.size2: " + mNoteList.size());
             mBitmap.eraseColor(Color.TRANSPARENT);
-            postInvalidate();
+            //postInvalidate();
             try {
                 Thread.sleep(500);
             } catch (InterruptedException e) {
@@ -385,6 +388,7 @@ public class NoteView extends View {
         } else {
             Log.d(TAG, "mNoteList.size <= 0 ");
         }
+        postInvalidate();
     }
 
     public void reDo() {
@@ -393,7 +397,7 @@ public class NoteView extends View {
             mNoteList.add(mRevokeNoteList.get(mRevokeNoteList.size() - 1));
             mRevokeNoteList.remove(mRevokeNoteList.size() - 1);
             mBitmap.eraseColor(Color.TRANSPARENT);
-            postInvalidate();
+            //postInvalidate();
             try {
                 Thread.sleep(500);
             } catch (InterruptedException e) {
@@ -411,6 +415,7 @@ public class NoteView extends View {
         } else {
             Log.d(TAG, "mRevokeNoteList.size <= 0 ");
         }
+        postInvalidate();
     }
 
     public void changeBackground() {
@@ -588,6 +593,8 @@ public class NoteView extends View {
             mPaint.setColor(Color.GREEN);
         } else if (penColor == PointStruct.PEN_RED_COLOR) {
             mPaint.setColor(Color.RED);
+        } else if (penColor == PointStruct.PEN_WHITE_COLOR) {
+            mPaint.setColor(Color.WHITE);
         }
     }
 }

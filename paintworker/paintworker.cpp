@@ -359,6 +359,7 @@ void PaintWorker::Routine()
                 mNoteList.push_back(mPathList);
                 sendWritingDataToJava(x, y, m_pressed_value, PEN_BLACK_COLOR, PEN_WIDTH,
                                       ACTION_UP, isEraserEnable, isStrokesEnable);
+                //Clear(0);
                 //ALOGD("---up--- x:%d,y:%d", x, y);
             } else {
                 ALOGD("---outside---");
@@ -553,7 +554,7 @@ void PaintWorker::SetPenColor(bool isInitColor, int color)
 void PaintWorker::Clear(int clearMode)
 {
     if(clearMode == 0) {//只清除rga buffer
-        commitWorker.clearScreen(false);
+        commitWorker.clearScreen(true);
     } else if(clearMode == 1) {//清空notelist，清除rga_buffer、gray16_buffer
         mNoteList.clear();
         mRevokeNoteList.clear();
