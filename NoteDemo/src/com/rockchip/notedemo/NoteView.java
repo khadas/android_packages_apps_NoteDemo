@@ -1,6 +1,7 @@
 package com.rockchip.notedemo;
 
 import android.app.Activity;
+import android.app.usage.UsageEvents;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
@@ -17,6 +18,7 @@ import android.os.Handler;
 import android.os.Message;
 import android.util.AttributeSet;
 import android.util.Log;
+import android.view.MotionEvent;
 import android.view.View;
 import java.io.File;
 import java.io.FileInputStream;
@@ -51,6 +53,8 @@ public class NoteView extends View {
     private Paint mEraserPaint;//橡皮擦
     private int mLastX = 0;
     private int mLastY = 0;
+    private int mEraserLastX = 0;
+    private int mEraserLastY = 0;
     private static boolean startDrawLine = false;//start draw point
     private static ArrayList<PointStruct> mPointList;//存储所有点的数据
     private static ArrayList<PointStruct> mPathList;//存储单条线段的数据
@@ -67,6 +71,7 @@ public class NoteView extends View {
     public static boolean isStrokesEnable = false;
     public static boolean isRecoveryEnable = false;
     public static boolean isUndoEnable = false;
+    public static boolean isRedoEnable = false;
     private static final int CHANGE_BACKGROUND = 0;
     private Rect mRect;
 
@@ -99,8 +104,16 @@ public class NoteView extends View {
     @Override
     protected void onDraw(android.graphics.Canvas canvas) {
         super.onDraw(canvas);
-        //Log.d(TAG, "isChangeOverlay: " + isChangeOverlay + ",isEraserEnable: " + isEraserEnable);
-        if(mBitmap != null && mNullBitmap != null) {
+        //Log.d(TAG, "isChangeOverlay: " + isChangeOverlay + ",isEraserEnable: " + isEraserEnable);\
+        Log.d(TAG, "onDraw: ");
+        if(mBitmap != null) {
+            canvas.drawBitmap(mBitmap, 0, 0, null);
+            if (isChangeOverlay) {
+                mNativeJNI.native_is_overlay_enable(false);
+                isChangeOverlay = false;
+            }
+        }
+        /*if(mBitmap != null && mNullBitmap != null) {
             if (isEraserEnable) {
                 canvas.drawBitmap(mNullBitmap, 0, 0, null);
                 isUndoEnable = false;
@@ -115,12 +128,12 @@ public class NoteView extends View {
                 mNativeJNI.native_is_overlay_enable(false);
                 isChangeOverlay = false;
             }
-        }
+        }*/
     }
 
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
-        //Log.d(TAG, "hasFocus: " + hasFocus);
+        Log.d(TAG, "hasFocus: " + hasFocus);
         if(!hasFocus) {
             isChangeOverlay = true;
             postInvalidate();
@@ -130,6 +143,35 @@ public class NoteView extends View {
             mNativeJNI.native_is_handwriting_enable(true);
         }
         super.onWindowFocusChanged(hasFocus);
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent event) {
+        int x = (int)event.getX();
+        int y = (int)event.getY();
+        //Log.d(TAG, "x:" + x + ",y:" + y);
+        if(isEraserEnable) {
+            switch (event.getAction()) {
+                case MotionEvent.ACTION_DOWN:
+                    //Log.d(TAG, "ACTION_DOWN: ");
+                    mEraserLastX = x;
+                    mEraserLastY = y;
+                    break;
+                case MotionEvent.ACTION_UP:
+                    //Log.d(TAG, "ACTION_UP: ");
+                    mEraserLastX = 0;
+                    mEraserLastY = 0;
+                    break;
+                case MotionEvent.ACTION_MOVE:
+                    //Log.d(TAG, "ACTION_MOVE: ");
+                    mCanvas.drawLine(x, y, mEraserLastX, mEraserLastY, mEraserPaint);
+                    mEraserLastX = x;
+                    mEraserLastY = y;
+                    postInvalidate();
+                    break;
+            }
+        }
+        return true;
     }
 
     private void initView() {
@@ -266,13 +308,15 @@ public class NoteView extends View {
         } else if (pointStruct.action == PointStruct.ACTION_UP) {
             mLastX = 0;
             mLastY = 0;
-            postInvalidate();
+            if(!isUndoEnable && !isRedoEnable)
+                postInvalidate();
             //Log.d(TAG, "up");
             //mNativeJNI.native_change_overlay(0);
         } else if (pointStruct.action == PointStruct.ACTION_OUT) {
             mLastX = 0;
             mLastY = 0;
-            postInvalidate();
+            if(!isUndoEnable && !isRedoEnable)
+                postInvalidate();
             //Log.d(TAG, "out");
         } else if (pointStruct.action == PointStruct.ACTION_TOOL_UP) {
             //Log.d(TAG, "tool up: ");
@@ -281,6 +325,7 @@ public class NoteView extends View {
             //mTimer.schedule(myTask, 2000);
         }
     }
+
 
     private class MyTask extends TimerTask {
         @Override
@@ -370,7 +415,6 @@ public class NoteView extends View {
             mNoteList.remove(mNoteList.size() - 1);
             Log.d(TAG, "mNoteList.size2: " + mNoteList.size());
             mBitmap.eraseColor(Color.TRANSPARENT);
-            //postInvalidate();
             try {
                 Thread.sleep(500);
             } catch (InterruptedException e) {
@@ -388,7 +432,6 @@ public class NoteView extends View {
         } else {
             Log.d(TAG, "mNoteList.size <= 0 ");
         }
-        postInvalidate();
     }
 
     public void reDo() {
@@ -397,7 +440,6 @@ public class NoteView extends View {
             mNoteList.add(mRevokeNoteList.get(mRevokeNoteList.size() - 1));
             mRevokeNoteList.remove(mRevokeNoteList.size() - 1);
             mBitmap.eraseColor(Color.TRANSPARENT);
-            //postInvalidate();
             try {
                 Thread.sleep(500);
             } catch (InterruptedException e) {
@@ -415,7 +457,6 @@ public class NoteView extends View {
         } else {
             Log.d(TAG, "mRevokeNoteList.size <= 0 ");
         }
-        postInvalidate();
     }
 
     public void changeBackground() {
@@ -587,7 +628,7 @@ public class NoteView extends View {
     public void setPenColor(int penColor) {
         if (penColor == PointStruct.PEN_BLACK_COLOR) {
             mPaint.setColor(Color.BLACK);
-        } else if (penColor == PointStruct.PEN_BULE_COLOR) {
+        } else if (penColor == PointStruct.PEN_BLUE_COLOR) {
             mPaint.setColor(Color.BLUE);
         } else if (penColor == PointStruct.PEN_GREEN_COLOR) {
             mPaint.setColor(Color.GREEN);

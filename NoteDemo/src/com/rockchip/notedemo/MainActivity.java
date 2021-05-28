@@ -24,6 +24,7 @@ import android.os.Message;
 import android.util.DisplayMetrics;
 import android.util.Log;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.Button;
@@ -79,6 +80,7 @@ public class MainActivity extends Activity {
     private static final String ACTION_USB_STATE = "android.hardware.usb.action.USB_STATE";
     private boolean mLastConnectStatus = true;
     private boolean mConnectStatus = false;
+    private boolean initFlag = false;
 
     private Handler handler=new Handler() {
         @Override
@@ -118,6 +120,7 @@ public class MainActivity extends Activity {
             mRight = mView.getHeight();
             mBottom = mScreenH;*/
             mView.initNative(new Rect(mLeft, mTop, mRight, mBottom));
+            initFlag = true;
         }
     };
 
@@ -234,18 +237,12 @@ public class MainActivity extends Activity {
                             buttonLock = true;
                             //需要在子线程中处理的逻辑
                             mNativeJNI.native_is_handwriting_enable(false);
-                            mNativeJNI.native_is_overlay_enable(true);
                             mNativeJNI.native_clear(0);
+                            NoteView.isUndoEnable = true;
                             mView.unDo();
-                            //mNativeJNI.native_undo(mLeft, mTop, mRight, mBottom);
-                            //mNativeJNI.native_undo(mTop, mRight, mBottom, mLeft);
+                            mView.postInvalidate();
+                            NoteView.isUndoEnable = false;
                             mNativeJNI.native_is_handwriting_enable(true);
-                            try {
-                                Thread.sleep(300);
-                            } catch (InterruptedException e) {
-                                // TODO Auto-generated catch block
-                                e.printStackTrace();
-                            }
                             buttonLock = false;
                         }
                     }
@@ -264,18 +261,12 @@ public class MainActivity extends Activity {
                             buttonLock = true;
                             //需要在子线程中处理的逻辑
                             mNativeJNI.native_is_handwriting_enable(false);
-                            //mNativeJNI.native_is_overlay_enable(true);
                             mNativeJNI.native_clear(0);
+                            NoteView.isRedoEnable = true;
                             mView.reDo();
-                            //mNativeJNI.native_redo(mTop, mRight, mBottom, mLeft);
-                            //mNativeJNI.native_redo(mLeft, mTop, mRight, mBottom);
+                            mView.postInvalidate();
+                            NoteView.isRedoEnable = false;
                             mNativeJNI.native_is_handwriting_enable(true);
-                            try {
-                                Thread.sleep(300);
-                            } catch (InterruptedException e) {
-                                // TODO Auto-generated catch block
-                                e.printStackTrace();
-                            }
                             buttonLock = false;
                         }
                     }
@@ -319,8 +310,8 @@ public class MainActivity extends Activity {
                 if(isChecked) {
                     mNativeJNI.native_is_handwriting_enable(false);
                     mNativeJNI.native_clear(0);
-                    //NoteView.isEraserEnable = true;
-                    mNativeJNI.native_eraser(true);
+                    NoteView.isEraserEnable = true;
+                    //mNativeJNI.native_eraser(true);
                     //mView.postInvalidate();
                     /*try {
                         sleep(800);
@@ -328,12 +319,12 @@ public class MainActivity extends Activity {
                         // TODO Auto-generated catch block
                         e.printStackTrace();
                     }*/
-                    mNativeJNI.native_is_handwriting_enable(true);
+                    //mNativeJNI.native_is_handwriting_enable(true);
                 } else {
-                    mNativeJNI.native_is_handwriting_enable(false);
                     mNativeJNI.native_clear(0);
-                    //NoteView.isEraserEnable = false;
-                    mNativeJNI.native_eraser(false);
+                    NoteView.isEraserEnable = false;
+                    mNativeJNI.native_is_handwriting_enable(true);
+                    //mNativeJNI.native_eraser(false);
                     //mView.postInvalidate();
                     /*try {
                         sleep(800);
@@ -341,7 +332,7 @@ public class MainActivity extends Activity {
                         // TODO Auto-generated catch block
                         e.printStackTrace();
                     }*/
-                    mNativeJNI.native_is_handwriting_enable(true);
+                    //mNativeJNI.native_is_handwriting_enable(true);
                 }
             }
         });
@@ -352,14 +343,16 @@ public class MainActivity extends Activity {
             public void onItemSelected(AdapterView<?> parent, View view, int pos, long id) {
                 switch (pos) {
                     case 0:
-                        mNativeJNI.native_clear(0);
-                        mView.setPenColor(PointStruct.PEN_BLACK_COLOR);
-                        mNativeJNI.native_set_pen_color(true, PointStruct.PEN_BLACK_COLOR);
+                        if(initFlag) {
+                            mNativeJNI.native_clear(0);
+                            mView.setPenColor(PointStruct.PEN_BLACK_COLOR);
+                            mNativeJNI.native_set_pen_color(true, PointStruct.PEN_BLACK_COLOR);
+                        }
                         break;
                     case 1:
                         mNativeJNI.native_clear(0);
-                        mView.setPenColor(PointStruct.PEN_BULE_COLOR);
-                        mNativeJNI.native_set_pen_color(true, PointStruct.PEN_BULE_COLOR);
+                        mView.setPenColor(PointStruct.PEN_BLUE_COLOR);
+                        mNativeJNI.native_set_pen_color(true, PointStruct.PEN_BLUE_COLOR);
                         break;
                     case 2:
                         mNativeJNI.native_clear(0);
@@ -417,7 +410,7 @@ public class MainActivity extends Activity {
                 } else if (Intent.ACTION_CLOSE_SYSTEM_DIALOGS.equals(action)) {
                     Log.d(TAG, "Home,Task");
                     //mNativeJNI.native_clear(1);
-                    mView.postInvalidate();
+                    //mView.postInvalidate();
                 } /*else if (ACTION_USB_STATE.equals(action)) {
                     mConnectStatus = intent.getExtras().getBoolean("connected");
                     if(mConnectStatus && !mLastConnectStatus) {
@@ -480,12 +473,32 @@ public class MainActivity extends Activity {
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         Log.d(TAG, "keyCode: " + keyCode);
         if (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN || keyCode == KeyEvent.KEYCODE_MEDIA_PREVIOUS) {
-            NoteView.isChangeOverlay = true;
-            mView.postInvalidate();
+            /*NoteView.isChangeOverlay = true;
+            mView.postInvalidate();*/
+            mNativeJNI.native_is_overlay_enable(false);
             //mNativeJNI.native_change_overlay(0);
         }
         return super.onKeyDown(keyCode, event);
     }
+
+/*    @Override
+    public boolean dispatchTouchEvent(MotionEvent event) {
+        int x = (int)event.getRawX();
+        int y = (int)event.getRawY();
+        Log.d(TAG, "x:" + x + ",y:" + y);
+        switch (event.getAction()) {
+            case MotionEvent.ACTION_DOWN:
+                Log.d(TAG, "ACTION_DOWN: ");
+                break;
+            case MotionEvent.ACTION_UP:
+                Log.d(TAG, "ACTION_UP: ");
+                break;
+            case MotionEvent.ACTION_MOVE:
+                Log.d(TAG, "ACTION_MOVE: ");
+                break;
+        }
+        return super.dispatchTouchEvent(event);
+    }*/
 
     public static String getProperty(String key, String defaultValue) {
         String value = defaultValue;

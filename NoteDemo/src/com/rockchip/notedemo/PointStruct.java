@@ -20,7 +20,7 @@ public class PointStruct implements Serializable {
     public static final int PEN_ALPHA_COLOR = 0;
     public static final int PEN_BLACK_COLOR = 1;
     public static final int PEN_WHITE_COLOR = 2;
-    public static final int PEN_BULE_COLOR = 3;
+    public static final int PEN_BLUE_COLOR = 3;
     public static final int PEN_GREEN_COLOR = 4;
     public static final int PEN_RED_COLOR = 5;
 
