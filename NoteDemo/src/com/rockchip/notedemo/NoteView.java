@@ -135,12 +135,15 @@ public class NoteView extends View {
     public void onWindowFocusChanged(boolean hasFocus) {
         Log.d(TAG, "hasFocus: " + hasFocus);
         if(!hasFocus) {
-            isChangeOverlay = true;
-            postInvalidate();
+            if(!isEraserEnable) {
+                isChangeOverlay = true;
+                postInvalidate();
+            }
             //mNativeJNI.native_change_overlay(0);
             mNativeJNI.native_is_handwriting_enable(false);
         } else {
-            mNativeJNI.native_is_handwriting_enable(true);
+            if(!isEraserEnable)
+                mNativeJNI.native_is_handwriting_enable(true);
         }
         super.onWindowFocusChanged(hasFocus);
     }
