@@ -178,8 +178,8 @@ public class NoteView extends View {
         //画笔
         mPaint = new Paint();
         mPaint.setStyle(Paint.Style.STROKE);
-        mPaint.setAntiAlias(true);
-        mPaint.setDither(true);
+        //mPaint.setAntiAlias(true);
+        //mPaint.setDither(true);
         mPaint.setStrokeWidth(PEN_WIDTH_DEFAULT);
         mPaint.setStrokeJoin(Paint.Join.ROUND);
         mPaint.setStrokeCap(Paint.Cap.ROUND);
@@ -189,8 +189,8 @@ public class NoteView extends View {
         //采用PorterDuff.Mode.CLEAR，图像覆盖处所有像素点的alpha和color都为0
         mEraserPaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.CLEAR));
         mEraserPaint.setStyle(Paint.Style.STROKE);
-        mEraserPaint.setAntiAlias(true);
-        mEraserPaint.setDither(true);
+        //mEraserPaint.setAntiAlias(true);
+        //mEraserPaint.setDither(true);
         mEraserPaint.setStrokeWidth(ERASER_WIDTH_DEFAULT);
         mEraserPaint.setStrokeJoin(Paint.Join.ROUND);
         //重点 解决擦除残留问题

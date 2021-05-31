@@ -131,16 +131,16 @@ int PaintWorker::Init(int left, int top, int right, int bottom)
     //画笔
     mPaint.setARGB(255, 0, 0, 0);
     mPaint.setStyle(SkPaint::kStroke_Style);
-    mPaint.setAntiAlias(true);
-    mPaint.setDither(true);
+    //mPaint.setAntiAlias(true);
+    //mPaint.setDither(true);
     mPaint.setStrokeWidth(PEN_WIDTH);
     mPaint.setStrokeCap(SkPaint::kRound_Cap);
     mPaint.setStrokeJoin(SkPaint::kRound_Join);
     //橡皮擦
     mEraserPaint.setARGB(255, 255, 255, 255);
     mEraserPaint.setStyle(SkPaint::kStroke_Style);
-    mEraserPaint.setAntiAlias(true);
-    mEraserPaint.setDither(true);
+    //mEraserPaint.setAntiAlias(true);
+    //mEraserPaint.setDither(true);
     mEraserPaint.setStrokeWidth(ERASER_WIDTH);
     mEraserPaint.setStrokeCap(SkPaint::kRound_Cap);
     mEraserPaint.setStrokeJoin(SkPaint::kRound_Join);
