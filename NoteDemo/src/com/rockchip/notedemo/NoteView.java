@@ -139,11 +139,11 @@ public class NoteView extends View {
                 isChangeOverlay = true;
                 postInvalidate();
             }
-            //mNativeJNI.native_change_overlay(0);
             mNativeJNI.native_is_handwriting_enable(false);
         } else {
-            if(!isEraserEnable)
+            if(!isEraserEnable) {
                 mNativeJNI.native_is_handwriting_enable(true);
+            }
         }
         super.onWindowFocusChanged(hasFocus);
     }

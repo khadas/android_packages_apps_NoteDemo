@@ -242,7 +242,9 @@ public class MainActivity extends Activity {
                             mView.unDo();
                             mView.postInvalidate();
                             NoteView.isUndoEnable = false;
-                            mNativeJNI.native_is_handwriting_enable(true);
+                            if(!NoteView.isEraserEnable) {
+                                mNativeJNI.native_is_handwriting_enable(true);
+                            }
                             buttonLock = false;
                         }
                     }
@@ -266,7 +268,9 @@ public class MainActivity extends Activity {
                             mView.reDo();
                             mView.postInvalidate();
                             NoteView.isRedoEnable = false;
-                            mNativeJNI.native_is_handwriting_enable(true);
+                            if(!NoteView.isEraserEnable) {
+                                mNativeJNI.native_is_handwriting_enable(true);
+                            }
                             buttonLock = false;
                         }
                     }
@@ -307,6 +311,7 @@ public class MainActivity extends Activity {
         mEraserCheck.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override
             public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                mNativeJNI.native_is_overlay_enable(true);
                 if(isChecked) {
                     mNativeJNI.native_is_handwriting_enable(false);
                     mNativeJNI.native_clear(0);
@@ -334,6 +339,7 @@ public class MainActivity extends Activity {
                     }*/
                     //mNativeJNI.native_is_handwriting_enable(true);
                 }
+                //mNativeJNI.native_is_overlay_enable(true);
             }
         });
 
@@ -341,6 +347,7 @@ public class MainActivity extends Activity {
         mPenColorSp.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int pos, long id) {
+                mNativeJNI.native_is_overlay_enable(false);
                 switch (pos) {
                     case 0:
                         if(initFlag) {
@@ -445,6 +452,16 @@ public class MainActivity extends Activity {
     public void onResume() {
         Log.d(TAG, "Flash test : +++++++ onResume()");
         mNativeJNI.native_is_overlay_enable(true);
+        if(NoteView.isEraserEnable) {
+            try {
+                sleep(150);
+            } catch (InterruptedException e) {
+                // TODO Auto-generated catch block
+                e.printStackTrace();
+            }
+            Log.d(TAG, "isEraserEnable: " + NoteView.isEraserEnable);
+            mNativeJNI.native_clear(2);
+        }
         super.onResume();
     }
 
