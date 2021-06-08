@@ -84,6 +84,7 @@ public:
     void TestDraw(bool isTest);
     void RandomDraw();
     void CheckOutSideLineAndRemove();
+    void drawBitmap(void* pixels, int deviceId, int w, int h, int x1, int y1, int x2, int y2);
 
 protected:
     void Routine() override;

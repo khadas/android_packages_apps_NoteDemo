@@ -55,6 +55,7 @@ using namespace android;
 static pthread_mutex_t win_info_lock;
 static int ebc_fd = -1;
 static bool mIsSendBuffer = false;
+static bool mIsSyncBitmap = false;
 static void *rgba_buffer;
 static int *gray16_buffer;
 
@@ -155,13 +156,14 @@ void Luma8bit_to_4bit_bw(short int  *src,  char *dst, int w)
 
     for (i = 0; i < w; i += 2) {
         src_data =  *src++;
-        g0 = src_data & 0x0f;
+        g0 = (src_data & 0xf0) >> 4;
 
-        g1 = ((src_data & 0x0f00) >> 4);
+        g1 = ((src_data & 0xf000) >> 8);
 
         *dst++ = g1 | g0;
     }
 }
+
 
 void Luma8bit_to_4bit_gray(short int  *src,  char *dst, int w, int parity)
 {
@@ -209,7 +211,7 @@ void gray256_to_gray2_fix(uint8_t *dst, uint8_t *src, int panel_h, int panel_w,
             w -=  (offset_dst + w) % 2;
         }
         for (int h = rects[i].top; h <= rects[i].bottom && h < panel_h; h++) {
-            if (pen_color > 2)
+            if (pen_color > 2 && !mIsSyncBitmap)
                 Luma8bit_to_4bit_gray((short int*)(src + offset), (char*)(dst + (offset_dst >> 1)), w, h&1);
             else
                 Luma8bit_to_4bit_bw((short int*)(src + offset), (char*)(dst + (offset_dst >> 1)), w);
@@ -474,5 +476,10 @@ void CommitWorker::IsOverlayEnable(bool isOverlayEnable)
 void CommitWorker::setIsSendBuffer(bool isSendBuffer)
 {
     mIsSendBuffer = isSendBuffer;
+}
+
+void CommitWorker::setIsSyncBitmap(bool isSyncBitmap)
+{
+    mIsSyncBitmap = isSyncBitmap;
 }
 

@@ -152,7 +152,7 @@ public class MainActivity extends Activity {
             }
         });
 
-        /*mTestBtn = (Button) findViewById(R.id.test);
+/*        mTestBtn = (Button) findViewById(R.id.test);
         mTestBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -160,7 +160,25 @@ public class MainActivity extends Activity {
                     @Override
                     public void run() {
                         if(!buttonLock) {
-                            //buttonLock = true;
+                            buttonLock = true;
+                            //需要在子线程中处理的逻辑
+                            mNativeJNI.native_clear(1);
+                            mView.drawBitmap(0, mLeft, mTop, mRight, mBottom);
+                            mView.clear();
+                            buttonLock = false;
+                        }
+                    }
+                }.start();
+            }
+        });*/
+        /*mTestBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                new Thread(){
+                    @Override
+                    public void run() {
+                        if(!buttonLock) {
+                            buttonLock = true;
                             //需要在子线程中处理的逻辑
                             mNativeJNI.native_set_is_drawing(1);
                             if(canTestDraw) {
@@ -173,7 +191,7 @@ public class MainActivity extends Activity {
                                 mNativeJNI.native_test_draw(false);
                             }
                             mNativeJNI.native_set_is_drawing(0);
-                            //buttonLock = false;
+                            buttonLock = false;
                         }
                     }
                 }.start();
@@ -311,7 +329,6 @@ public class MainActivity extends Activity {
         mEraserCheck.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override
             public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
-                mNativeJNI.native_is_overlay_enable(true);
                 if(isChecked) {
                     mNativeJNI.native_is_handwriting_enable(false);
                     mNativeJNI.native_clear(0);
@@ -347,7 +364,6 @@ public class MainActivity extends Activity {
         mPenColorSp.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int pos, long id) {
-                mNativeJNI.native_is_overlay_enable(false);
                 switch (pos) {
                     case 0:
                         if(initFlag) {
@@ -356,7 +372,7 @@ public class MainActivity extends Activity {
                             mNativeJNI.native_set_pen_color(true, PointStruct.PEN_BLACK_COLOR);
                         }
                         break;
-                    case 1:
+                    /*case 1:
                         mNativeJNI.native_clear(0);
                         mView.setPenColor(PointStruct.PEN_BLUE_COLOR);
                         mNativeJNI.native_set_pen_color(true, PointStruct.PEN_BLUE_COLOR);
@@ -370,8 +386,8 @@ public class MainActivity extends Activity {
                         mNativeJNI.native_clear(0);
                         mView.setPenColor(PointStruct.PEN_RED_COLOR);
                         mNativeJNI.native_set_pen_color(true, PointStruct.PEN_RED_COLOR);
-                        break;
-                    case 4:
+                        break;*/
+                    case 1:
                         mNativeJNI.native_clear(0);
                         mView.setPenColor(PointStruct.PEN_WHITE_COLOR);
                         mNativeJNI.native_set_pen_color(true, PointStruct.PEN_WHITE_COLOR);
@@ -459,7 +475,6 @@ public class MainActivity extends Activity {
                 // TODO Auto-generated catch block
                 e.printStackTrace();
             }
-            Log.d(TAG, "isEraserEnable: " + NoteView.isEraserEnable);
             mNativeJNI.native_clear(2);
         }
         super.onResume();

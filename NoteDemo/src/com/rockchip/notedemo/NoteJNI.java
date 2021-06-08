@@ -1,6 +1,7 @@
 package com.rockchip.notedemo;
 
 import android.content.Context;
+import android.graphics.Bitmap;
 import android.graphics.Rect;
 import android.os.Handler;
 import android.os.Message;
@@ -39,6 +40,7 @@ public class NoteJNI {
     public static native ArrayList<PointStruct> native_get_notelist();
     public native int native_set_pen_width(int penWidth);
     public native int native_set_pen_color(boolean isInitColor, int penColor);
+    public native int native_draw_bitmap(Bitmap bitmap, int deviceId, int left, int top, int right, int bottom);
 
     public NoteJNI(Context context) {
         Log.d(TAG, "NoteJNI");

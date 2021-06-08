@@ -36,6 +36,7 @@
 #include <cutils/properties.h>
 #include "paintworker.h"
 #include "common.h"
+#include <android/bitmap.h>
 
 #include "fields.h"
 
@@ -388,6 +389,37 @@ JNIEXPORT jint JNICALL native_set_pen_color(JNIEnv * env, jobject thiz, jboolean
     return JNI_OK;
 }
 
+JNIEXPORT jint JNICALL native_draw_bitmap(JNIEnv * env, jobject thiz,
+    jobject bitmap, jint deviceId, jint left, jint top, jint right, jint bottom)
+{
+    LOGD("Flash test : +++++++++++++ native_draw_bitmap(),left:%d,top:%d,right:%d,bottom:%d",
+        left, top, right, bottom);
+    AndroidBitmapInfo info;
+    void* pixels;
+    //旋转区域
+    int x1 = top;
+    int y1 = right;
+    int x2 = bottom;
+    int y2 = left;
+
+    if(AndroidBitmap_getInfo(env, bitmap, &info) < 0) {
+        LOGD("AndroidBitmap_getInfo failed");
+    }
+    int width = (int) info.width;
+    int height = (int) info.height;
+
+    AndroidBitmap_lockPixels(env, bitmap, (void**) &pixels);
+
+    if(AndroidBitmap_getInfo(env, bitmap, &info) < 0) {
+        LOGD("AndroidBitmap_getInfo failed");
+    }
+
+    paintWorker->drawBitmap(pixels, deviceId, width, height, x1, y1, x2, y2);
+
+    AndroidBitmap_unlockPixels(env, bitmap);
+    return JNI_OK;
+}
+
 JNIEXPORT jbyteArray JNICALL Java_com_intelgine_handwrite_HandWrite_getPixels(JNIEnv * env, jobject thiz)
 {
     LOGD("Flash test : +++++++++++++ getPixels");
@@ -418,7 +450,8 @@ static JNINativeMethod gMethods[] = {
     { "native_test_draw",      "(Z)I",  (void*) native_test_draw },
     { "native_get_notelist",      "()Ljava/util/ArrayList;",  (void*) native_get_notelist },
     { "native_set_pen_width",      "(I)I",  (void*) native_set_pen_width },
-    { "native_set_pen_color",      "(ZI)I",  (void*) native_set_pen_color }
+    { "native_set_pen_color",      "(ZI)I",  (void*) native_set_pen_color },
+    { "native_draw_bitmap",      "(Landroid/graphics/Bitmap;IIIII)I",  (void*) native_draw_bitmap }
 };
 
 /*

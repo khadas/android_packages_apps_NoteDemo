@@ -617,3 +617,20 @@ void PaintWorker::CheckOutSideLineAndRemove()
     }
 }
 
+void PaintWorker::drawBitmap(void* pixels, int deviceId, int w, int h, int x1, int y1, int x2, int y2) {
+    SkBitmap bmp = SkBitmap();
+    bmp.allocN32Pixels(w, h);
+    bmp.setPixels(pixels);
+    SkCanvas c(bitmap);
+    SkRect srcRect;
+    if(deviceId == 0) {//具体区域、旋转、平移要根据情况配置
+        srcRect.setXYWH(y1, x1, y2, x2 - x1);
+        c.rotate(270.0f);
+        c.translate(-y2, 0);
+        c.drawBitmapRect(bmp, srcRect, &mPaint);
+    }
+    commitWorker.setIsSyncBitmap(true);
+    ShowDrawPoint(x1, y1, x2, y2);
+    usleep(100000);
+    commitWorker.setIsSyncBitmap(false);
+}

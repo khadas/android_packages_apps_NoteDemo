@@ -641,4 +641,8 @@ public class NoteView extends View {
             mPaint.setColor(Color.WHITE);
         }
     }
+
+    public void drawBitmap(int deviceId, int left, int top, int right, int bottom) {
+        mNativeJNI.native_draw_bitmap(mBitmap, deviceId, left, top, right, bottom);
+    }
 }

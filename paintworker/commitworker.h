@@ -124,6 +124,7 @@ public:
     void dump(void);
     void IsOverlayEnable(bool isOverlayEnable);
     void setIsSendBuffer(bool isSendBuffer);
+    void setIsSyncBitmap(bool isSyncBitmap);
 protected:
     void Routine() override;
 
