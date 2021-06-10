@@ -402,49 +402,33 @@ void PaintWorker::Routine()
                     if(lastX != 0 || lastY != 0) {
                         //isPen = false;
                         PointStruct point;
-                        if(!isEraserEnable) {
-                            if(isStrokesEnable) {
-                                int penWidth = 4;
-                                if (m_pressed_value <= 2000) {
-                                    penWidth = 1;
-                                } else if (m_pressed_value > 2000 && m_pressed_value <= 3200) {
-                                    penWidth = ceil((m_pressed_value - 2000) / 300) + 1;
-                                } else if (m_pressed_value > 3200) {
-                                    penWidth = ceil((m_pressed_value - 3200) / 200) + 5;
-                                }
-                                pen_width = penWidth;
-                            } else {
-                                pen_width = PEN_WIDTH;
+                        if(isStrokesEnable) {
+                            int penWidth = 4;
+                            if (m_pressed_value <= 2000) {
+                                penWidth = 1;
+                            } else if (m_pressed_value > 2000 && m_pressed_value <= 3200) {
+                                penWidth = ceil((m_pressed_value - 2000) / 300) + 1;
+                            } else if (m_pressed_value > 3200) {
+                                penWidth = ceil((m_pressed_value - 3200) / 200) + 5;
                             }
-                            commitWorker.setPenWidth(pen_width);
-                            mPaint.setStrokeWidth(pen_width);
-                            canvas->drawLine(lastX, lastY, x, y, mPaint);
-                            commitWorker.set_win_info(x, y);
-                            if (x != lastX || y != lastY)
-                                commitWorker.Signal();
-                            point.x = x;
-                            point.y = y;
-                            point.pressedValue = m_pressed_value;
-                            point.penColor = pen_color;
-                            point.penWidth = pen_width;
-                            point.action = ACTION_MOVE;
-                            point.eraserEnable = isEraserEnable;
-                            point.strokesEnable = isStrokesEnable;
+                            pen_width = penWidth;
                         } else {
-                            commitWorker.setPenWidth(ERASER_WIDTH);
-                            canvas->drawLine(lastX, lastY, x, y, mEraserPaint);
-                            commitWorker.set_win_info(x, y);
-                            if (x != lastX || y != lastY)
-                                commitWorker.Signal();
-                            point.x = x;
-                            point.y = y;
-                            point.pressedValue = m_pressed_value;
-                            point.penColor = PEN_ALPHA_COLOR;
-                            point.penWidth = ERASER_WIDTH;
-                            point.action = ACTION_MOVE;
-                            point.eraserEnable = isEraserEnable;
-                            point.strokesEnable = isStrokesEnable;
+                            pen_width = PEN_WIDTH;
                         }
+                        commitWorker.setPenWidth(pen_width);
+                        mPaint.setStrokeWidth(pen_width);
+                        canvas->drawLine(lastX, lastY, x, y, mPaint);
+                        commitWorker.set_win_info(x, y);
+                        if (x != lastX || y != lastY)
+                            commitWorker.Signal();
+                        point.x = x;
+                        point.y = y;
+                        point.pressedValue = m_pressed_value;
+                        point.penColor = pen_color;
+                        point.penWidth = pen_width;
+                        point.action = ACTION_MOVE;
+                        point.eraserEnable = isEraserEnable;
+                        point.strokesEnable = isStrokesEnable;
                         mPathList.push_back(point);
                         //ALOGD("---point.penColor=%d \n", point.penColor);
                         sendWritingDataToJava(point.x, point.y, point.pressedValue, point.penColor,

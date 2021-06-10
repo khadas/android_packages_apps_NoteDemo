@@ -152,9 +152,11 @@ public class NoteView extends View {
     public boolean dispatchTouchEvent(MotionEvent event) {
         int x = (int)event.getX();
         int y = (int)event.getY();
+        int pressedValue = (int)event.getPressure();
+        int action = event.getAction();
         //Log.d(TAG, "x:" + x + ",y:" + y);
         if(isEraserEnable) {
-            switch (event.getAction()) {
+            switch (action) {
                 case MotionEvent.ACTION_DOWN:
                     //Log.d(TAG, "ACTION_DOWN: ");
                     mEraserLastX = x;
@@ -173,6 +175,8 @@ public class NoteView extends View {
                     postInvalidate();
                     break;
             }
+            saveWritingDataEvent(x, y, pressedValue, PointStruct.PEN_WHITE_COLOR,
+                    ERASER_WIDTH_DEFAULT, action, true, false);
         }
         return true;
     }
@@ -644,5 +648,15 @@ public class NoteView extends View {
 
     public void drawBitmap(int deviceId, int left, int top, int right, int bottom) {
         mNativeJNI.native_draw_bitmap(mBitmap, deviceId, left, top, right, bottom);
+    }
+
+    public void saveWritingDataEvent(int x, int y, int pressedValue, int penColor, int penWidth,
+                                     int action, boolean eraserEnable, boolean strokesEnable) {
+        PointStruct pointStruct = new PointStruct(x, y, pressedValue, PointStruct.PEN_WHITE_COLOR,
+                ERASER_WIDTH_DEFAULT, action, true, false);
+        Message msg = mPointHandler.obtainMessage();
+        msg.what = NoteJNI.MSG_FLAG_DRAW;
+        msg.obj = (Object) pointStruct;
+        msg.sendToTarget();
     }
 }
