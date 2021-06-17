@@ -156,9 +156,9 @@ void Luma8bit_to_4bit_bw(short int  *src,  char *dst, int w)
 
     for (i = 0; i < w; i += 2) {
         src_data =  *src++;
-        g0 = (src_data & 0xf0) >> 4;
+        g0 = src_data & 0x0f;
 
-        g1 = ((src_data & 0xf000) >> 8);
+        g1 = ((src_data & 0x0f00) >> 4);
 
         *dst++ = g1 | g0;
     }
@@ -381,7 +381,7 @@ void CommitWorker::Routine()
 
         Rect rect = Rect(buf_info.win_x1, buf_info.win_y1, buf_info.win_x2, buf_info.win_y2);
         Region region = Region(rect);
-        buf_info.epd_mode = (pen_color == PEN_WHITE_COLOR) ? EPD_OVERLAY_WHITE : EPD_OVERLAY;
+        buf_info.epd_mode = EPD_OVERLAY;
 
         if (ebc_buf_info.panel_color == 2)
             Rgb888_to_color_eink2((char *)gray16_buffer, (int *)rgba_buffer, ebc_buf_info.height, ebc_buf_info.width, ebc_buf_info.width, &rect);
