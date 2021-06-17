@@ -555,7 +555,7 @@ void PaintWorker::Dump(void)
 
 list<PointStruct> PaintWorker::GetPathList()
 {
-    ALOGD("--GetPathList--mPathList.size:%d", mPathList.size());
+    //ALOGD("--GetPathList--mPathList.size:%d", mPathList.size());
     return mPathList;
 }
 
@@ -594,7 +594,7 @@ void PaintWorker::RandomDraw()
 void PaintWorker::CheckOutSideLineAndRemove()
 {
     if(mNoteList.size() > 0) {
-        ALOGD("---mNoteList.size:%d \n", mNoteList.size());
+        //ALOGD("---mNoteList.size:%d \n", mNoteList.size());
         list <PointStruct> pathList = mNoteList.back();
         if(pathList.size() <= 2)
             mNoteList.pop_back();
