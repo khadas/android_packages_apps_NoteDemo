@@ -26,6 +26,8 @@ public class PointStruct implements Serializable {
 
     public int x;
     public int y;
+    public int lastX;
+    public int lastY;
     public int pressedValue;//压力
     public int penColor;//颜色
     public int penWidth;//宽度
@@ -33,7 +35,10 @@ public class PointStruct implements Serializable {
     public boolean eraserEnable;//是否使用橡皮擦
     public boolean strokesEnable;//是否使用笔锋
 
-    public PointStruct(int x, int y, int pressedValue, int penColor, int penWidth, int action, boolean eraserEnable, boolean strokesEnable) {
+    public PointStruct(int lastX, int lastY, int x, int y, int pressedValue, int penColor,
+                        int penWidth, int action, boolean eraserEnable, boolean strokesEnable) {
+        this.lastX = lastX;
+        this.lastY = lastY;
         this.x = x;
         this.y = y;
         this.pressedValue = pressedValue;

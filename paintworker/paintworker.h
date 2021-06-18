@@ -63,7 +63,7 @@ class PaintWorker : public Worker
 public:
     PaintWorker();
     ~PaintWorker() override;
-    int Init(int left, int top, int right, int bottom);
+    int Init(int left, int top, int right, int bottom, bool isFilterFixedArea, int x1, int y1, int x2, int y2);
     bool GetPenConfig(SkPaint  *paint);
     void *Get_path_buffer();
     void ExitPaintWorker();
@@ -84,7 +84,11 @@ public:
     void TestDraw(bool isTest);
     void RandomDraw();
     void CheckOutSideLineAndRemove();
-    void drawBitmap(void* pixels, int deviceId, int w, int h, int x1, int y1, int x2, int y2);
+    void DrawBitmap(void* pixels, int deviceId, int w, int h, int x1, int y1, int x2, int y2);
+    void Up(int x, int y);
+    void Down();
+    void Move(int x, int y);
+    void Out(int x, int y);
 
 protected:
     void Routine() override;

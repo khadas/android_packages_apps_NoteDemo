@@ -72,6 +72,7 @@ public class NoteView extends View {
     public static boolean isRecoveryEnable = false;
     public static boolean isUndoEnable = false;
     public static boolean isRedoEnable = false;
+    public static boolean isUPorOUT = false;
     private static final int CHANGE_BACKGROUND = 0;
     private Rect mRect;
 
@@ -150,12 +151,12 @@ public class NoteView extends View {
 
     @Override
     public boolean dispatchTouchEvent(MotionEvent event) {
-        int x = (int)event.getX();
-        int y = (int)event.getY();
-        int pressedValue = (int)event.getPressure();
-        int action = event.getAction();
         //Log.d(TAG, "x:" + x + ",y:" + y);
         if(isEraserEnable) {
+            int x = (int)event.getX();
+            int y = (int)event.getY();
+            int pressedValue = (int)event.getPressure();
+            int action = event.getAction();
             switch (action) {
                 case MotionEvent.ACTION_DOWN:
                     //Log.d(TAG, "ACTION_DOWN: ");
@@ -169,13 +170,13 @@ public class NoteView extends View {
                     break;
                 case MotionEvent.ACTION_MOVE:
                     //Log.d(TAG, "ACTION_MOVE: ");
-                    mCanvas.drawLine(x, y, mEraserLastX, mEraserLastY, mEraserPaint);
+                    mCanvas.drawLine(mEraserLastX, mEraserLastY, x, y, mEraserPaint);
                     mEraserLastX = x;
                     mEraserLastY = y;
                     postInvalidate();
                     break;
             }
-            saveWritingDataEvent(x, y, pressedValue, PointStruct.PEN_WHITE_COLOR,
+            saveWritingDataEvent(mEraserLastX, mEraserLastY, x, y, pressedValue, PointStruct.PEN_WHITE_COLOR,
                     ERASER_WIDTH_DEFAULT, action, true, false);
         }
         return true;
@@ -235,14 +236,14 @@ public class NoteView extends View {
      * 参数 rect:View边界距离屏幕的距离值px
      * 参数 bkPng:设置手写背景
      */
-    public int initNative(Rect rect) {
-        Log.d(TAG, "Flash test : +++++++++ initNative() rect = " + rect);
+    public int initNative(Rect rect, boolean isFilterFixedArea, Rect filterRect) {
+        Log.d(TAG, "Flash test : +++++++++ initNative() rect = " + rect + ",filterRect = "  + filterRect);
         mRect = rect;
-        int initStatus = init(rect);
+        int initStatus = init(rect, isFilterFixedArea, filterRect);
         return initStatus;
     }
 
-    private int init(Rect rect) {
+    private int init(Rect rect, boolean isFilterFixedArea, Rect filterRect) {
         if(mPointList != null) {
             mPointList.clear();
         }
@@ -252,7 +253,7 @@ public class NoteView extends View {
         mViewWidth = getWidth();
         mViewHeight = getHeight();
         initBitmap();
-        int initStatus = mNativeJNI.init(rect);
+        int initStatus = mNativeJNI.init(rect, isFilterFixedArea, filterRect);
         mNativeJNI.setPointHandler(mPointHandler);
         mPenThread.start();
         invalidate();
@@ -293,35 +294,24 @@ public class NoteView extends View {
         }
         if (pointStruct.action == PointStruct.ACTION_DOWN) {
             //Log.d(TAG, "down");
-            if(mTimer != null) {
-                mTimer.cancel();
-            }
         } else if (pointStruct.action == PointStruct.ACTION_MOVE) {
-            if (mLastX != 0 || mLastY != 0) {
-                if (!pointStruct.eraserEnable) {
-                    //Log.d(TAG, "pointStruct.x: " + pointStruct.x + ",pointStruct.y:" + pointStruct.y
-                    //+ ",lastX:" + mLastX + ",lastY:" + mLastY +",pointStruct.action:" + pointStruct.action);
-                    //Log.d(TAG, "pointStruct.penColor: " + pointStruct.penColor);
-                    //Log.d(TAG, "pointStruct.penWidth:" + pointStruct.penWidth);
-                    mPaint.setStrokeWidth(pointStruct.penWidth);
-                    setPenColor(pointStruct.penColor);
-                    mCanvas.drawLine(pointStruct.x, pointStruct.y, mLastX, mLastY, mPaint);
-                } else {
-                    mCanvas.drawLine(pointStruct.x, pointStruct.y, mLastX, mLastY, mEraserPaint);
-                }
+            if (!pointStruct.eraserEnable) {
+                //Log.d(TAG, "pointStruct.x: " + pointStruct.x + ",pointStruct.y:" + pointStruct.y
+                        //+ ",lastX:" + pointStruct.lastX + ",lastY:" + pointStruct.lastY +",pointStruct.action:" + pointStruct.action);
+                //Log.d(TAG, "pointStruct.penColor: " + pointStruct.penColor);
+                //Log.d(TAG, "pointStruct.penWidth:" + pointStruct.penWidth);
+                mPaint.setStrokeWidth(pointStruct.penWidth);
+                setPenColor(pointStruct.penColor);
+                mCanvas.drawLine(pointStruct.lastX, pointStruct.lastY, pointStruct.x, pointStruct.y, mPaint);
+            } else {
+                mCanvas.drawLine(pointStruct.lastX, pointStruct.lastY, pointStruct.x, pointStruct.y, mEraserPaint);
             }
-            mLastX = pointStruct.x;
-            mLastY = pointStruct.y;
         } else if (pointStruct.action == PointStruct.ACTION_UP) {
-            mLastX = 0;
-            mLastY = 0;
             if(!isUndoEnable && !isRedoEnable)
                 postInvalidate();
             //Log.d(TAG, "up");
             //mNativeJNI.native_change_overlay(0);
         } else if (pointStruct.action == PointStruct.ACTION_OUT) {
-            mLastX = 0;
-            mLastY = 0;
             if(!isUndoEnable && !isRedoEnable)
                 postInvalidate();
             //Log.d(TAG, "out");
@@ -357,17 +347,26 @@ public class NoteView extends View {
                     mSize++;
                 }
                 if (pointStruct.action == PointStruct.ACTION_DOWN) {
-                    mPathList = new ArrayList<PointStruct>();
-                    //mPathList.clear();
-                    mPathList.add(pointStruct);
                 } else if (pointStruct.action == PointStruct.ACTION_MOVE) {
-                    mPathList.add(pointStruct);
+                    if(isUPorOUT) {
+                        mPathList = new ArrayList<PointStruct>();
+                        mPathList.add(pointStruct);
+                        isUPorOUT = false;
+                    } else {
+                        mPathList.add(pointStruct);
+                    }
                 } else if (pointStruct.action == PointStruct.ACTION_UP) {
-                    mPathList.add(pointStruct);
-                    mNoteList.add(mPathList);
+                    if(mPathList.size() > 0) {
+                        mPathList.add(pointStruct);
+                        mNoteList.add(mPathList);
+                        isUPorOUT = true;
+                    }
                 } else if (pointStruct.action == PointStruct.ACTION_OUT) {
-                    mPathList.add(pointStruct);
-                    mNoteList.add(mPathList);
+                    if(mPathList.size() > 0) {
+                        mPathList.add(pointStruct);
+                        mNoteList.add(mPathList);
+                        isUPorOUT = true;
+                    }
                 }
             }
         }
@@ -432,7 +431,7 @@ public class NoteView extends View {
             for(ArrayList<PointStruct> list : mNoteList) {
                 for(PointStruct pointStruct : list) {
                     //Log.d(TAG, "pointStruct.x: " + pointStruct.x + ",pointStruct.y:" + pointStruct.y
-                            //+ ",pointStruct.action:" + pointStruct.action);
+                    //+ ",pointStruct.action:" + pointStruct.action);
                     drawPoint(pointStruct);
                 }
             }
@@ -442,7 +441,7 @@ public class NoteView extends View {
     }
 
     public void reDo() {
-        Log.d(TAG, "mRevokeNoteList.size: " + mRevokeNoteList.size());
+        //Log.d(TAG, "mRevokeNoteList.size: " + mRevokeNoteList.size());
         if(mRevokeNoteList.size() > 0) {
             mNoteList.add(mRevokeNoteList.get(mRevokeNoteList.size() - 1));
             mRevokeNoteList.remove(mRevokeNoteList.size() - 1);
@@ -650,10 +649,10 @@ public class NoteView extends View {
         mNativeJNI.native_draw_bitmap(mBitmap, deviceId, left, top, right, bottom);
     }
 
-    public void saveWritingDataEvent(int x, int y, int pressedValue, int penColor, int penWidth,
+    public void saveWritingDataEvent(int lastX, int lastY, int x, int y, int pressedValue, int penColor, int penWidth,
                                      int action, boolean eraserEnable, boolean strokesEnable) {
-        PointStruct pointStruct = new PointStruct(x, y, pressedValue, PointStruct.PEN_WHITE_COLOR,
-                ERASER_WIDTH_DEFAULT, action, true, false);
+        PointStruct pointStruct = new PointStruct(lastX, lastY, x, y, pressedValue, PointStruct.PEN_WHITE_COLOR,
+                ERASER_WIDTH_DEFAULT, action, eraserEnable, strokesEnable);
         Message msg = mPointHandler.obtainMessage();
         msg.what = NoteJNI.MSG_FLAG_DRAW;
         msg.obj = (Object) pointStruct;

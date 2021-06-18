@@ -70,6 +70,10 @@ public class MainActivity extends Activity {
     private static int mTop;
     private static int mRight;
     private static int mBottom;
+    private static int mFilterLeft;
+    private static int mFilterTop;
+    private static int mFilterRight;
+    private static int mFilterBottom;
 
     private final static int mPenMode = 3;//画笔模式
     private final static int mEraserMode = 4;//橡皮擦模式
@@ -111,15 +115,28 @@ public class MainActivity extends Activity {
                 }
                 Log.d(TAG, "Flash test : ++++++++ mView.getHeight() = " + mView.getHeight() + ", count = " + count);
             }
-            mLeft = mScreenW;
+            //左上角坐标
+            mLeft = 0;
             mTop = mScreenH - mView.getHeight();
-            mRight = 0;
+            //右下角坐标
+            mRight = mScreenW;
             mBottom = mScreenH;
+            /*//左上角坐标
+            mLeft = 0;
+            mTop = 0;
+            //右下角坐标
+            mRight = mScreenW;
+            mBottom = mView.getHeight();*/
+            mFilterLeft = 0;
+            mFilterTop = 0;
+            mFilterRight = 0;
+            mFilterBottom = 0;
             /*mLeft = 0;
             mTop = 0;
             mRight = mView.getHeight();
             mBottom = mScreenH;*/
-            mView.initNative(new Rect(mLeft, mTop, mRight, mBottom));
+            mView.initNative(new Rect(mLeft, mTop, mRight, mBottom), false,
+                    new Rect(mFilterLeft, mFilterTop, mFilterRight, mFilterBottom));
             initFlag = true;
         }
     };
@@ -333,6 +350,9 @@ public class MainActivity extends Activity {
                     mNativeJNI.native_is_handwriting_enable(false);
                     mNativeJNI.native_clear(0);
                     NoteView.isEraserEnable = true;
+                    /*mNativeJNI.native_clear(0);
+                    mView.setPenColor(PointStruct.PEN_WHITE_COLOR);
+                    mNativeJNI.native_set_pen_color(true, PointStruct.PEN_BLACK_COLOR);*/
                     //mNativeJNI.native_eraser(true);
                     //mView.postInvalidate();
                     /*try {
@@ -346,6 +366,9 @@ public class MainActivity extends Activity {
                     mNativeJNI.native_clear(0);
                     NoteView.isEraserEnable = false;
                     mNativeJNI.native_is_handwriting_enable(true);
+                    /*mNativeJNI.native_clear(0);
+                    mView.setPenColor(PointStruct.PEN_BLACK_COLOR);
+                    mNativeJNI.native_set_pen_color(true, PointStruct.PEN_BLACK_COLOR);*/
                     //mNativeJNI.native_eraser(false);
                     //mView.postInvalidate();
                     /*try {

@@ -83,7 +83,8 @@ int on_down(float ex, float ey);
 int on_move(float ex, float ey);
 int on_up();
 int on_update();
-void initPainter(int left, int top, int right, int bottom);
+void initPainter(int left, int top, int right, int bottom, bool isFilterFixedArea,
+                    int filter_x1, int filter_y1, int filter_x2, int filter_y2);
 
 void deinitField(JNIEnv* env);
 int initFields(JNIEnv* env);
@@ -137,7 +138,8 @@ char* jstringTostring(JNIEnv* env, jstring jstr)
  * Description: Init the PaintWorker thread.
  * Input: The jrect means the canvas's rect, it contains left, top, right, bottom.
  */
-JNIEXPORT jint JNICALL native_init(JNIEnv * env, jobject thiz, jobject jrect)
+JNIEXPORT jint JNICALL native_init(JNIEnv * env, jobject thiz, jobject jrect,
+                                        jboolean isFilterFixedArea, jobject filterRect)
 {
     LOGD("Flash test : +++++++++++++ native_init()");
     //initFields(env);
@@ -165,11 +167,25 @@ JNIEXPORT jint JNICALL native_init(JNIEnv * env, jobject thiz, jobject jrect)
     right = (int)env->GetIntField(jrect, jfid);
 
     jfid = (env)->GetFieldID(clazz, "bottom", "I");
-    bottom = (int)env->GetIntField(jrect, jfid);
+    bottom = (int)env->GetIntField(jrect, jfid);    
+
+    int filter_x1 = 0, filter_y1 = 0, filter_x2 = 0, filter_y2 = 0;
+
+    jfid = (env)->GetFieldID(clazz, "left", "I");
+    filter_x1 = (int)env->GetIntField(filterRect, jfid);
+
+    jfid = (env)->GetFieldID(clazz, "top", "I");
+    filter_y1 = (int)env->GetIntField(filterRect, jfid);
+
+    jfid = (env)->GetFieldID(clazz, "right", "I");
+    filter_x2 = (int)env->GetIntField(filterRect, jfid);
+
+    jfid = (env)->GetFieldID(clazz, "bottom", "I");
+    filter_y2 = (int)env->GetIntField(filterRect, jfid);
 
     LOGD("Flash test : +++++++++++++ native_init() read Rect(%d, %d, %d, %d)\n", left, top, right, bottom);
 
-    initPainter(left, top, right, bottom);
+    initPainter(left, top, right, bottom, isFilterFixedArea, filter_x1, filter_y1, filter_x2, filter_y2);
 
     //env->GetJavaVM(&g_wenote_jvm);
     //不能直接赋值(g_obj = obj)
@@ -398,9 +414,9 @@ JNIEXPORT jint JNICALL native_draw_bitmap(JNIEnv * env, jobject thiz,
     void* pixels;
     //旋转区域
     int x1 = top;
-    int y1 = right;
+    int y1 = left;
     int x2 = bottom;
-    int y2 = left;
+    int y2 = right;
 
     if(AndroidBitmap_getInfo(env, bitmap, &info) < 0) {
         LOGD("AndroidBitmap_getInfo failed");
@@ -414,7 +430,7 @@ JNIEXPORT jint JNICALL native_draw_bitmap(JNIEnv * env, jobject thiz,
         LOGD("AndroidBitmap_getInfo failed");
     }
 
-    paintWorker->drawBitmap(pixels, deviceId, width, height, x1, y1, x2, y2);
+    paintWorker->DrawBitmap(pixels, deviceId, width, height, x1, y1, x2, y2);
 
     AndroidBitmap_unlockPixels(env, bitmap);
     return JNI_OK;
@@ -434,7 +450,7 @@ JNIEXPORT jbyteArray JNICALL Java_com_intelgine_handwrite_HandWrite_getPixels(JN
 }
 
 static JNINativeMethod gMethods[] = {
-    { "native_init",    "(Landroid/graphics/Rect;)I",   (void*) native_init },
+    { "native_init",    "(Landroid/graphics/Rect;ZLandroid/graphics/Rect;)I",   (void*) native_init },
     { "native_exit",    "()I",  (void*) native_exit },
     { "native_clear",       "(I)I",  (void*) native_clear },
     { "native_undo",      "(IIII)I",  (void*) native_undo },
@@ -521,7 +537,7 @@ error:
     }
 }
 
-void sendWritingDataToJava(int x, int y, int pressedValue, int penColor, 
+void sendWritingDataToJava(int lastX, int lastY, int x, int y, int pressedValue, int penColor,
     int penWidth, int action, bool isEraserEnable, bool isStrokesEnable)   //receiveEMREvent
 {
     //LOGD("Flash test : +++++++ sendEMREventToJava action = %d", action);
@@ -556,8 +572,8 @@ void sendWritingDataToJava(int x, int y, int pressedValue, int penColor,
     if (clazz != NULL) {
         //LOGD("Flash test : ++++++ clazz != NULL");
         //m_method_receiveemrevent = env->GetStaticMethodID(clazz, "receiveEMREvent","(I)V");
-        env->CallStaticVoidMethod(clazz, m_method_receive_writingdata, x, y, pressedValue, 
-            penColor, penWidth, action, isEraserEnable, isStrokesEnable);
+        env->CallStaticVoidMethod(clazz, m_method_receive_writingdata, lastX, lastY, x, y,
+            pressedValue, penColor, penWidth, action, isEraserEnable, isStrokesEnable);
     }
     env->DeleteLocalRef(clazz);
     env->DeleteLocalRef(class_name);
@@ -651,12 +667,13 @@ void deinitField(JNIEnv* env)
 
 
 
-void initPainter(int left, int top, int right, int bottom)
+void initPainter(int left, int top, int right, int bottom, bool isFilterFixedArea,
+                        int filter_x1, int filter_y1, int filter_x2, int filter_y2)
 {
     //LOGD("Flash test : +++++++++ initPainter() height = %d\n", height);
     //初始化 PaintWorker 线程类
     paintWorker = new PaintWorker();
-    paintWorker->Init(left, top, right, bottom);
+    paintWorker->Init(left, top, right, bottom, isFilterFixedArea, filter_x1, filter_y1, filter_x2, filter_y2);
     setJavaUIMode(0);
 }
 
@@ -681,7 +698,7 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void* reserved)
 
     if(adapterClass) {
         jmethodID getClassLoader = env->GetStaticMethodID(adapterClass,"getClassLoader","()Ljava/lang/ClassLoader;");
-        m_method_receive_writingdata = env->GetStaticMethodID(adapterClass, "receiveWritingDataEvent","(IIIIIIZZ)V");
+        m_method_receive_writingdata = env->GetStaticMethodID(adapterClass, "receiveWritingDataEvent","(IIIIIIIIZZ)V");
 
         jobject obj = env->CallStaticObjectMethod(adapterClass,getClassLoader);
 

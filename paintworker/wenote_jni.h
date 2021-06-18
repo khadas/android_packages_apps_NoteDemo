@@ -18,7 +18,7 @@ extern "C" {
 }
 #endif
 
-void sendWritingDataToJava(int x, int y, int pressedValue, int penColor, 
+void sendWritingDataToJava(int lastX, int lastY, int x, int y, int pressedValue, int penColor,
     int penWidth, int action, bool isEraserEnable, bool isStrokesEnable);
 void sendUpActionToJava();
 void forceUpdateJava();

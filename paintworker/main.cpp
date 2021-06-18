@@ -73,7 +73,7 @@ int main()
 
     //初始化 PaintWorker 线程类
     PaintWorker paintWorker;
-    paintWorker.Init(0, 0, 0, 0);
+    paintWorker.Init(0, 0, 0, 0, false, 0, 0, 0, 0);
 
     char command[100];
     /*while(1) {

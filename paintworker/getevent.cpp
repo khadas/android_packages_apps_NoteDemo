@@ -68,7 +68,7 @@ static int open_device(const char* device)
         idstr[0] = '\0';
     }
 
-    if(strstr(name,"key")||(strstr(name,"gsensor"))||(strstr(name,"rockchip"))) {
+    if(!strstr(name,"Wacom")) {
         ALOGD("skip devices name =%s\n",name);
         close(fd);
         return -1;
