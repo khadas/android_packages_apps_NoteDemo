@@ -355,13 +355,7 @@ public class NoteView extends View {
                     } else {
                         mPathList.add(pointStruct);
                     }
-                } else if (pointStruct.action == PointStruct.ACTION_UP) {
-                    if(mPathList.size() > 0) {
-                        mPathList.add(pointStruct);
-                        mNoteList.add(mPathList);
-                        isUPorOUT = true;
-                    }
-                } else if (pointStruct.action == PointStruct.ACTION_OUT) {
+                } else if (pointStruct.action == PointStruct.ACTION_UP || pointStruct.action == PointStruct.ACTION_OUT) {
                     if(mPathList.size() > 0) {
                         mPathList.add(pointStruct);
                         mNoteList.add(mPathList);
