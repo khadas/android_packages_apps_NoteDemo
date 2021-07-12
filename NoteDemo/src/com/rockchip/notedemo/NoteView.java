@@ -415,12 +415,6 @@ public class NoteView extends View {
             mNoteList.remove(mNoteList.size() - 1);
             Log.d(TAG, "mNoteList.size2: " + mNoteList.size());
             mBitmap.eraseColor(Color.TRANSPARENT);
-            try {
-                Thread.sleep(500);
-            } catch (InterruptedException e) {
-                // TODO Auto-generated catch block
-                e.printStackTrace();
-            }
             //遍历删除后的mNoteList
             for(ArrayList<PointStruct> list : mNoteList) {
                 for(PointStruct pointStruct : list) {
@@ -440,12 +434,6 @@ public class NoteView extends View {
             mNoteList.add(mRevokeNoteList.get(mRevokeNoteList.size() - 1));
             mRevokeNoteList.remove(mRevokeNoteList.size() - 1);
             mBitmap.eraseColor(Color.TRANSPARENT);
-            try {
-                Thread.sleep(500);
-            } catch (InterruptedException e) {
-                // TODO Auto-generated catch block
-                e.printStackTrace();
-            }
             //遍历删除后的mNoteList
             for(ArrayList<PointStruct> list : mNoteList) {
                 for(PointStruct pointStruct : list) {
