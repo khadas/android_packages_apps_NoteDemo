@@ -490,6 +490,8 @@ public class MainActivity extends Activity {
     @Override
     public void onResume() {
         Log.d(TAG, "Flash test : +++++++ onResume()");
+        if (initFlag)
+            mNativeJNI.native_is_handwriting_enable(true);
         mNativeJNI.native_is_overlay_enable(true);
         if(NoteView.isEraserEnable) {
             try {
@@ -506,6 +508,7 @@ public class MainActivity extends Activity {
     @Override
     public void onPause() {
         Log.d(TAG, "Flash test : +++++++ onPause()");
+        mNativeJNI.native_is_handwriting_enable(false);
         mNativeJNI.native_is_overlay_enable(false);
         super.onPause();
     }
