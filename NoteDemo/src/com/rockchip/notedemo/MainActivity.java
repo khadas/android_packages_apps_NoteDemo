@@ -84,7 +84,7 @@ public class MainActivity extends Activity {
     private static final String ACTION_USB_STATE = "android.hardware.usb.action.USB_STATE";
     private boolean mLastConnectStatus = true;
     private boolean mConnectStatus = false;
-    private boolean initFlag = false;
+    private static boolean initFlag = false;
 
     private Handler handler=new Handler() {
         @Override
@@ -98,7 +98,7 @@ public class MainActivity extends Activity {
         }
     };
 
-    private Runnable mRunnable = new Runnable() {
+    private Runnable mInitRunnable = new Runnable() {
         public void run() {
             int count = 0;
             while(mView.getHeight() <= 0) {
@@ -110,7 +110,7 @@ public class MainActivity extends Activity {
                 }
                 if (count++ > 40) {
                     Log.d(TAG, "Flash test : ++++++++ removeCallbacks");
-                    mHandler.removeCallbacks(mRunnable);
+                    mHandler.removeCallbacks(mInitRunnable);
                     System.exit(0);
                 }
                 Log.d(TAG, "Flash test : ++++++++ mView.getHeight() = " + mView.getHeight() + ", count = " + count);
@@ -138,6 +138,24 @@ public class MainActivity extends Activity {
             mView.initNative(new Rect(mLeft, mTop, mRight, mBottom), false,
                     new Rect(mFilterLeft, mFilterTop, mFilterRight, mFilterBottom));
             initFlag = true;
+        }
+    };
+
+    private Runnable mHandleRunnable = new Runnable() {
+        public void run() {
+            while(!initFlag) {
+                try {
+                    sleep(10);
+                } catch (InterruptedException e) {
+                    // TODO Auto-generated catch block
+                    e.printStackTrace();
+                }
+            }
+            mNativeJNI.native_is_overlay_enable(true);
+            mNativeJNI.native_is_handwriting_enable(true);
+            if(NoteView.isEraserEnable) {
+                mNativeJNI.native_clear(2);
+            }
         }
     };
 
@@ -390,7 +408,6 @@ public class MainActivity extends Activity {
                 switch (pos) {
                     case 0:
                         if(initFlag) {
-                            mNativeJNI.native_clear(0);
                             mView.setPenColor(PointStruct.PEN_BLACK_COLOR);
                             mNativeJNI.native_set_pen_color(true, PointStruct.PEN_BLACK_COLOR);
                         }
@@ -411,7 +428,6 @@ public class MainActivity extends Activity {
                         mNativeJNI.native_set_pen_color(true, PointStruct.PEN_RED_COLOR);
                         break;*/
                     case 1:
-                        mNativeJNI.native_clear(0);
                         mView.setPenColor(PointStruct.PEN_WHITE_COLOR);
                         mNativeJNI.native_set_pen_color(true, PointStruct.PEN_WHITE_COLOR);
                         break;
@@ -428,7 +444,7 @@ public class MainActivity extends Activity {
         mScreenW = metrics.widthPixels;
         mScreenH = metrics.heightPixels;
         mHandler = new Handler();
-        mHandler.postDelayed(mRunnable, 100);
+        mHandler.postDelayed(mInitRunnable, 100);
         IntentFilter filter = new IntentFilter();
         // 屏幕灭屏广播
         filter.addAction(Intent.ACTION_SCREEN_OFF);
@@ -490,19 +506,8 @@ public class MainActivity extends Activity {
     @Override
     public void onResume() {
         Log.d(TAG, "Flash test : +++++++ onResume()");
-        if (initFlag)
-            mNativeJNI.native_is_handwriting_enable(true);
-        mNativeJNI.native_is_overlay_enable(true);
-        if(NoteView.isEraserEnable) {
-            try {
-                sleep(150);
-            } catch (InterruptedException e) {
-                // TODO Auto-generated catch block
-                e.printStackTrace();
-            }
-            mNativeJNI.native_clear(2);
-        }
         super.onResume();
+        mHandler.postDelayed(mHandleRunnable, 200);
     }
 
     @Override
@@ -518,7 +523,7 @@ public class MainActivity extends Activity {
         Log.d(TAG, "Flash test : +++++++ onDestroy()");
         if(mHandler != null) {
             Log.d(TAG, "mHandler != null");
-            mHandler.removeCallbacks(mRunnable);
+            mHandler.removeCallbacks(mInitRunnable);
             mHandler = null;
         }
         mView.exitNativeOnly();
