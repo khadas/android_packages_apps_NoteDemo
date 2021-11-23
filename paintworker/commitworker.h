@@ -96,6 +96,7 @@ struct ebc_buf_info_t {
     int win_y2;
     int width_mm;
     int height_mm;
+    int needpic;
 };
 
 struct win_coordinate {

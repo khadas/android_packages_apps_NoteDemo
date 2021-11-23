@@ -261,7 +261,7 @@ int CommitWorker::Init()
         ALOGE("GET_EBC_BUFFER failed\n");
     }
 
-    ebc_buffer_base = mmap(0, EINK_FB_SIZE * 4, PROT_READ|PROT_WRITE, MAP_SHARED, ebc_fd, 0);
+    ebc_buffer_base = mmap(0, EINK_FB_SIZE * 5, PROT_READ|PROT_WRITE, MAP_SHARED, ebc_fd, 0);
     if (ebc_buffer_base == MAP_FAILED) {
         ALOGE("Error mapping the ebc buffer (%s)\n", strerror(errno));
     }
