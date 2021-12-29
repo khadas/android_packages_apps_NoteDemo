@@ -75,77 +75,77 @@ static int *gray16_buffer;
 
 void Rgb888_to_color_eink2(char *dst, int *src, int fb_height, int fb_width, int vir_width, Rect *rect)
 {
-	int i, j;
-	char *dst_r1, *dst_r2;
-	int *src_r1, *src_r2;
-	int h_div2 = fb_height / 2;
-	int w_div6 = vir_width / 6;
-	uint8_t r, g, b;
+    int i, j;
+    char *dst_r1, *dst_r2;
+    int *src_r1, *src_r2;
+    int h_div2 = fb_height / 2;
+    int w_div6 = vir_width / 6;
+    uint8_t r, g, b;
 
-	int win_x1;
-	int win_x2;
-	int win_y1;
-	int win_y2;
+    int win_x1;
+    int win_x2;
+    int win_y1;
+    int win_y2;
 
-	win_x1 = rect->left / 6;
-	win_x2 = rect->right / 6 + 1;
-	win_y1 = rect->top / 2;
-	win_y2 = rect->bottom / 2 +1;
+    win_x1 = rect->left / 6;
+    win_x2 = rect->right / 6 + 1;
+    win_y1 = rect->top / 2;
+    win_y2 = rect->bottom / 2 +1;
 
-	if (win_x2 >= w_div6)
-		win_x2 = w_div6;
-	if (win_y2 >= h_div2)
-		win_y2 = h_div2;
+    if (win_x2 >= w_div6)
+        win_x2 = w_div6;
+    if (win_y2 >= h_div2)
+        win_y2 = h_div2;
 
-	dst += (win_y1 * vir_width) + (win_x1 * 3);
-	src += (win_y1 * vir_width * 2) + (win_x1 * 6);
+    dst += (win_y1 * vir_width) + (win_x1 * 3);
+    src += (win_y1 * vir_width * 2) + (win_x1 * 6);
 
-	for (i = win_y1; i < win_y2; i++) {
-		dst_r1 = dst;
-		dst_r2 = dst_r1 + (vir_width >> 1);
-		src_r1 = src;
-		src_r2 = src_r1 + vir_width;
-		int row_mod3 = i % 3;
-		if (row_mod3 == 0) {
-			for (j = win_x1; j < win_x2; j++) {
-				RGB888_AVG_RGB(src_r1, src_r2, r, g, b);
-				*dst_r1++ = r | (b<<4);
-				*dst_r2++ = g | (r<<4);
-				RGB888_AVG_RGB(src_r1, src_r2, r, g, b);
-				*dst_r1++ = g | (r<<4);
-				*dst_r2++ = b | (g<<4);
-				RGB888_AVG_RGB(src_r1, src_r2, r, g, b);
-				*dst_r1++ = b | (g<<4);
-				*dst_r2++ = r | (b<<4);
-			}
-		} else if (row_mod3 == 1) {
-			for (j = win_x1; j < win_x2; j++) {
-				RGB888_AVG_RGB(src_r1, src_r2, r, g, b);
-				*dst_r1++ = b | (g<<4);
-				*dst_r2++ = r | (b<<4);
-				RGB888_AVG_RGB(src_r1, src_r2, r, g, b);
-				*dst_r1++ = r | (b<<4);
-				*dst_r2++ = g | (r<<4);
-				RGB888_AVG_RGB(src_r1, src_r2, r, g, b);
-				*dst_r1++ = g | (r<<4);
-				*dst_r2++ = b | (g<<4);
-			}
-		} else if (row_mod3 == 2) {
-			for (j = win_x1; j < win_x2; j++) {
-				RGB888_AVG_RGB(src_r1, src_r2, r, g, b);
-				*dst_r1++ = g | (r<<4);
-				*dst_r2++ = b | (g<<4);
-				RGB888_AVG_RGB(src_r1, src_r2, r, g, b);
-				*dst_r1++ = b | (g<<4);
-				*dst_r2++ = r | (b<<4);
-				RGB888_AVG_RGB(src_r1, src_r2, r, g, b);
-				*dst_r1++ = r | (b<<4);
-				*dst_r2++ = g | (r<<4);
-			}
-		}
-		dst += vir_width;
-		src += (vir_width<<1);
-	}
+    for (i = win_y1; i < win_y2; i++) {
+        dst_r1 = dst;
+        dst_r2 = dst_r1 + (vir_width >> 1);
+        src_r1 = src;
+        src_r2 = src_r1 + vir_width;
+        int row_mod3 = i % 3;
+        if (row_mod3 == 0) {
+            for (j = win_x1; j < win_x2; j++) {
+                RGB888_AVG_RGB(src_r1, src_r2, r, g, b);
+                *dst_r1++ = r | (b<<4);
+                *dst_r2++ = g | (r<<4);
+                RGB888_AVG_RGB(src_r1, src_r2, r, g, b);
+                *dst_r1++ = g | (r<<4);
+                *dst_r2++ = b | (g<<4);
+                RGB888_AVG_RGB(src_r1, src_r2, r, g, b);
+                *dst_r1++ = b | (g<<4);
+                *dst_r2++ = r | (b<<4);
+            }
+        } else if (row_mod3 == 1) {
+            for (j = win_x1; j < win_x2; j++) {
+                RGB888_AVG_RGB(src_r1, src_r2, r, g, b);
+                *dst_r1++ = b | (g<<4);
+                *dst_r2++ = r | (b<<4);
+                RGB888_AVG_RGB(src_r1, src_r2, r, g, b);
+                *dst_r1++ = r | (b<<4);
+                *dst_r2++ = g | (r<<4);
+                RGB888_AVG_RGB(src_r1, src_r2, r, g, b);
+                *dst_r1++ = g | (r<<4);
+                *dst_r2++ = b | (g<<4);
+            }
+        } else if (row_mod3 == 2) {
+            for (j = win_x1; j < win_x2; j++) {
+                RGB888_AVG_RGB(src_r1, src_r2, r, g, b);
+                *dst_r1++ = g | (r<<4);
+                *dst_r2++ = b | (g<<4);
+                RGB888_AVG_RGB(src_r1, src_r2, r, g, b);
+                *dst_r1++ = b | (g<<4);
+                *dst_r2++ = r | (b<<4);
+                RGB888_AVG_RGB(src_r1, src_r2, r, g, b);
+                *dst_r1++ = r | (b<<4);
+                *dst_r2++ = g | (r<<4);
+            }
+        }
+        dst += vir_width;
+        src += (vir_width<<1);
+    }
 }
 
 void Luma8bit_to_4bit_bw(short int  *src,  char *dst, int w)
@@ -436,7 +436,7 @@ void CommitWorker::Routine()
     }
 }
 
-void CommitWorker::clearScreen(bool isSendBuffer)
+void CommitWorker::clearScreen()
 {
     ALOGD("---zc---clearScreen");
 
@@ -445,23 +445,20 @@ void CommitWorker::clearScreen(bool isSendBuffer)
     else
         memset(rgba_buffer, 0xff, ebc_buf_info.height * ebc_buf_info.width);
 
-
     memset(gray16_buffer, 0xff, ebc_buf_info.height * ebc_buf_info.width >> 1);
 
-    if(isSendBuffer) {
-        struct ebc_buf_info_t buf_info;
+    struct ebc_buf_info_t buf_info;
 
-        unsigned long vaddr_real = intptr_t(ebc_buffer_base);
-        buf_info.win_x1 = 0;
-        buf_info.win_y1 = 0;
-        buf_info.win_y2 = ebc_buf_info.height;
-        buf_info.win_x2 = ebc_buf_info.width;
-        buf_info.epd_mode = EPD_OVERLAY;
+    unsigned long vaddr_real = intptr_t(ebc_buffer_base);
+    buf_info.win_x1 = 0;
+    buf_info.win_y1 = 0;
+    buf_info.win_y2 = ebc_buf_info.height;
+    buf_info.win_x2 = ebc_buf_info.width;
+    buf_info.epd_mode = EPD_OVERLAY;
 
-        if(ioctl(ebc_fd, EBC_SEND_OSD_BUFFER,&buf_info) != 0) {
-            fprintf(stderr,"SET_EBC_SEND_BUFFER failed\n");
-            return;
-        }
+    if(ioctl(ebc_fd, EBC_SEND_OSD_BUFFER,&buf_info) != 0) {
+        fprintf(stderr,"SET_EBC_SEND_BUFFER failed\n");
+        return;
     }
 
 }
@@ -474,7 +471,7 @@ void CommitWorker::dump(void)
     char data_name_1[] = "/data/dump/2.bin";
     //sprintf(data_name,"/data/dump/gray8bit_%d_%d.bin", ebc_buf_info.width, ebc_buf_info.height);
     FILE *file = fopen(data_name, "wb");
-    if(NULL == rgba_buffer) 
+    if(NULL == rgba_buffer)
         ALOGD("NULL == rgba_buffer");
     if (file) {
         if (ebc_buf_info.panel_color == 2)

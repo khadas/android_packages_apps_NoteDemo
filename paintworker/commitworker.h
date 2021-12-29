@@ -121,7 +121,7 @@ public:
     void setPenWidth(int width);
     void setPenColor(int color);
     void drawBuf(void);
-    void clearScreen(bool isSendBuffer);
+    void clearScreen();
     void dump(void);
     void IsOverlayEnable(bool isOverlayEnable);
     void setIsSendBuffer(bool isSendBuffer);

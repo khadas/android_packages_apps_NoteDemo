@@ -69,9 +69,9 @@ public:
     void ExitPaintWorker();
     void ReDrawPoint(int x, int y, int action, int penWidth, int penColor, bool isEraserEnable, bool isStrokesEnable);
     void ShowDrawPoint(int left, int top, int right, int bottom);
-    void SetPenColor(bool isInitColor, int color);
+    void SetPenColor(int color);
     void SetPenWidth(int width);
-    void Clear(int clearMode);
+    void Clear();
     void IsHandwritingEnable(bool isHangdWritingEnable);
     void Dump(void);
     int Undo(int left, int top, int right, int bottom);

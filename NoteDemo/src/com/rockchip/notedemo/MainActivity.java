@@ -84,7 +84,7 @@ public class MainActivity extends Activity {
     private static final String ACTION_USB_STATE = "android.hardware.usb.action.USB_STATE";
     private boolean mLastConnectStatus = true;
     private boolean mConnectStatus = false;
-    private static boolean initFlag = false;
+    public static boolean initFlag = false;
 
     private Handler handler=new Handler() {
         @Override
@@ -154,7 +154,7 @@ public class MainActivity extends Activity {
             mNativeJNI.native_is_overlay_enable(true);
             mNativeJNI.native_is_handwriting_enable(true);
             if(NoteView.isEraserEnable) {
-                mNativeJNI.native_clear(2);
+                mNativeJNI.native_clear();
             }
         }
     };
@@ -197,7 +197,7 @@ public class MainActivity extends Activity {
                         if(!buttonLock) {
                             buttonLock = true;
                             //需要在子线程中处理的逻辑
-                            mNativeJNI.native_clear(1);
+                            mNativeJNI.native_clear();
                             mView.drawBitmap(0, mLeft, mTop, mRight, mBottom);
                             mView.clear();
                             buttonLock = false;
@@ -274,7 +274,9 @@ public class MainActivity extends Activity {
         mCancelBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                mNativeJNI.native_clear(1);
+                if(initFlag) {
+                    mNativeJNI.native_clear();
+                }
                 MainActivity.this.finish();
             }
         });
@@ -289,14 +291,16 @@ public class MainActivity extends Activity {
                         if(!buttonLock) {
                             buttonLock = true;
                             //需要在子线程中处理的逻辑
-                            mNativeJNI.native_is_handwriting_enable(false);
-                            mNativeJNI.native_clear(0);
-                            NoteView.isUndoEnable = true;
-                            mView.unDo();
-                            mView.postInvalidate();
-                            NoteView.isUndoEnable = false;
-                            if(!NoteView.isEraserEnable) {
-                                mNativeJNI.native_is_handwriting_enable(true);
+                            if(initFlag) {
+                                mNativeJNI.native_is_handwriting_enable(false);
+                                mNativeJNI.native_clear();
+                                NoteView.isUndoEnable = true;
+                                mView.unDo();
+                                mView.postInvalidate();
+                                NoteView.isUndoEnable = false;
+                                if(!NoteView.isEraserEnable) {
+                                    mNativeJNI.native_is_handwriting_enable(true);
+                                }
                             }
                             buttonLock = false;
                         }
@@ -315,14 +319,16 @@ public class MainActivity extends Activity {
                         if(!buttonLock) {
                             buttonLock = true;
                             //需要在子线程中处理的逻辑
-                            mNativeJNI.native_is_handwriting_enable(false);
-                            mNativeJNI.native_clear(0);
-                            NoteView.isRedoEnable = true;
-                            mView.reDo();
-                            mView.postInvalidate();
-                            NoteView.isRedoEnable = false;
-                            if(!NoteView.isEraserEnable) {
-                                mNativeJNI.native_is_handwriting_enable(true);
+                            if(initFlag) {
+                                mNativeJNI.native_is_handwriting_enable(false);
+                                mNativeJNI.native_clear();
+                                NoteView.isRedoEnable = true;
+                                mView.reDo();
+                                mView.postInvalidate();
+                                NoteView.isRedoEnable = false;
+                                if(!NoteView.isEraserEnable) {
+                                    mNativeJNI.native_is_handwriting_enable(true);
+                                }
                             }
                             buttonLock = false;
                         }
@@ -337,8 +343,10 @@ public class MainActivity extends Activity {
             public void onClick(View view) {
                 if(!buttonLock) {
                     buttonLock = true;
-                    mView.clear();
-                    mNativeJNI.native_clear(1);
+                    if(initFlag) {
+                        mView.clear();
+                        mNativeJNI.native_clear();
+                    }
                     buttonLock = false;
                 }
             }
@@ -349,13 +357,17 @@ public class MainActivity extends Activity {
             @Override
             public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
                 if(isChecked) {
-                    NoteView.isStrokesEnable = true;
-                    mNativeJNI.native_clear(0);
-                    mNativeJNI.native_strokes(true);
+                    if(initFlag) {
+                        NoteView.isStrokesEnable = true;
+                        mNativeJNI.native_clear();
+                        mNativeJNI.native_strokes(true);
+                    }
                 } else {
-                    NoteView.isStrokesEnable = false;
-                    mNativeJNI.native_clear(0);
-                    mNativeJNI.native_strokes(false);
+                    if(initFlag) {
+                        NoteView.isStrokesEnable = false;
+                        mNativeJNI.native_clear();
+                        mNativeJNI.native_strokes(false);
+                    }
                 }
             }
         });
@@ -365,39 +377,18 @@ public class MainActivity extends Activity {
             @Override
             public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
                 if(isChecked) {
-                    mNativeJNI.native_is_handwriting_enable(false);
-                    mNativeJNI.native_clear(0);
-                    NoteView.isEraserEnable = true;
-                    /*mNativeJNI.native_clear(0);
-                    mView.setPenColor(PointStruct.PEN_WHITE_COLOR);
-                    mNativeJNI.native_set_pen_color(true, PointStruct.PEN_BLACK_COLOR);*/
-                    //mNativeJNI.native_eraser(true);
-                    //mView.postInvalidate();
-                    /*try {
-                        sleep(800);
-                    } catch (InterruptedException e) {
-                        // TODO Auto-generated catch block
-                        e.printStackTrace();
-                    }*/
-                    //mNativeJNI.native_is_handwriting_enable(true);
+                    if(initFlag) {
+                        mNativeJNI.native_is_handwriting_enable(false);
+                        mNativeJNI.native_clear();
+                        NoteView.isEraserEnable = true;
+                    }
                 } else {
-                    mNativeJNI.native_clear(0);
-                    NoteView.isEraserEnable = false;
-                    mNativeJNI.native_is_handwriting_enable(true);
-                    /*mNativeJNI.native_clear(0);
-                    mView.setPenColor(PointStruct.PEN_BLACK_COLOR);
-                    mNativeJNI.native_set_pen_color(true, PointStruct.PEN_BLACK_COLOR);*/
-                    //mNativeJNI.native_eraser(false);
-                    //mView.postInvalidate();
-                    /*try {
-                        sleep(800);
-                    } catch (InterruptedException e) {
-                        // TODO Auto-generated catch block
-                        e.printStackTrace();
-                    }*/
-                    //mNativeJNI.native_is_handwriting_enable(true);
+                    if(initFlag) {
+                        mNativeJNI.native_clear();
+                        NoteView.isEraserEnable = false;
+                        mNativeJNI.native_is_handwriting_enable(true);
+                    }
                 }
-                //mNativeJNI.native_is_overlay_enable(true);
             }
         });
 
@@ -409,27 +400,29 @@ public class MainActivity extends Activity {
                     case 0:
                         if(initFlag) {
                             mView.setPenColor(PointStruct.PEN_BLACK_COLOR);
-                            mNativeJNI.native_set_pen_color(true, PointStruct.PEN_BLACK_COLOR);
+                            mNativeJNI.native_set_pen_color(PointStruct.PEN_BLACK_COLOR);
                         }
                         break;
                     /*case 1:
-                        mNativeJNI.native_clear(0);
+                        mNativeJNI.native_clear();
                         mView.setPenColor(PointStruct.PEN_BLUE_COLOR);
-                        mNativeJNI.native_set_pen_color(true, PointStruct.PEN_BLUE_COLOR);
+                        mNativeJNI.native_set_pen_color(PointStruct.PEN_BLUE_COLOR);
                         break;
                     case 2:
-                        mNativeJNI.native_clear(0);
+                        mNativeJNI.native_clear();
                         mView.setPenColor(PointStruct.PEN_GREEN_COLOR);
-                        mNativeJNI.native_set_pen_color(true, PointStruct.PEN_GREEN_COLOR);
+                        mNativeJNI.native_set_pen_color(PointStruct.PEN_GREEN_COLOR);
                         break;
                     case 3:
-                        mNativeJNI.native_clear(0);
+                        mNativeJNI.native_clear();
                         mView.setPenColor(PointStruct.PEN_RED_COLOR);
-                        mNativeJNI.native_set_pen_color(true, PointStruct.PEN_RED_COLOR);
+                        mNativeJNI.native_set_pen_color(PointStruct.PEN_RED_COLOR);
                         break;*/
                     case 1:
-                        mView.setPenColor(PointStruct.PEN_WHITE_COLOR);
-                        mNativeJNI.native_set_pen_color(true, PointStruct.PEN_WHITE_COLOR);
+                        if(initFlag) {
+                            mView.setPenColor(PointStruct.PEN_WHITE_COLOR);
+                            mNativeJNI.native_set_pen_color(PointStruct.PEN_WHITE_COLOR);
+                        }
                         break;
                 }
             }
@@ -471,7 +464,7 @@ public class MainActivity extends Activity {
                     Log.d(TAG, "screen unlock");
                 } else if (Intent.ACTION_CLOSE_SYSTEM_DIALOGS.equals(action)) {
                     Log.d(TAG, "Home,Task");
-                    //mNativeJNI.native_clear(1);
+                    //mNativeJNI.native_clear();
                     //mView.postInvalidate();
                 } /*else if (ACTION_USB_STATE.equals(action)) {
                     mConnectStatus = intent.getExtras().getBoolean("connected");
@@ -513,8 +506,10 @@ public class MainActivity extends Activity {
     @Override
     public void onPause() {
         Log.d(TAG, "Flash test : +++++++ onPause()");
-        mNativeJNI.native_is_handwriting_enable(false);
-        mNativeJNI.native_is_overlay_enable(false);
+        if(initFlag) {
+            mNativeJNI.native_is_handwriting_enable(false);
+            mNativeJNI.native_is_overlay_enable(false);
+        }
         super.onPause();
     }
 
@@ -526,9 +521,11 @@ public class MainActivity extends Activity {
             mHandler.removeCallbacks(mInitRunnable);
             mHandler = null;
         }
-        mView.exitNativeOnly();
-        mView.clear();
-        unregisterReceiver(mBatInfoReceiver);
+        if(initFlag) {
+            mNativeJNI.native_exit();
+            mView.clear();
+            unregisterReceiver(mBatInfoReceiver);
+        }
         super.onDestroy();
     }
 
@@ -536,32 +533,12 @@ public class MainActivity extends Activity {
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         Log.d(TAG, "keyCode: " + keyCode);
         if (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN || keyCode == KeyEvent.KEYCODE_UNKNOWN) {
-            /*NoteView.isChangeOverlay = true;
-            mView.postInvalidate();*/
-            mNativeJNI.native_is_overlay_enable(false);
-            //mNativeJNI.native_change_overlay(0);
+            if(initFlag) {
+                mNativeJNI.native_is_overlay_enable(false);
+            }
         }
         return super.onKeyDown(keyCode, event);
     }
-
-/*    @Override
-    public boolean dispatchTouchEvent(MotionEvent event) {
-        int x = (int)event.getRawX();
-        int y = (int)event.getRawY();
-        Log.d(TAG, "x:" + x + ",y:" + y);
-        switch (event.getAction()) {
-            case MotionEvent.ACTION_DOWN:
-                Log.d(TAG, "ACTION_DOWN: ");
-                break;
-            case MotionEvent.ACTION_UP:
-                Log.d(TAG, "ACTION_UP: ");
-                break;
-            case MotionEvent.ACTION_MOVE:
-                Log.d(TAG, "ACTION_MOVE: ");
-                break;
-        }
-        return super.dispatchTouchEvent(event);
-    }*/
 
     public static String getProperty(String key, String defaultValue) {
         String value = defaultValue;

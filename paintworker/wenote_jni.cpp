@@ -131,13 +131,6 @@ char* jstringTostring(JNIEnv* env, jstring jstr)
     return rtn;
 }
 
-/*
- * Copyright: Rockchip
- * Author: ZhuangChao
- * Function: native_init
- * Description: Init the PaintWorker thread.
- * Input: The jrect means the canvas's rect, it contains left, top, right, bottom.
- */
 JNIEXPORT jint JNICALL native_init(JNIEnv * env, jobject thiz, jobject jrect,
                                         jboolean isFilterFixedArea, jobject filterRect)
 {
@@ -193,26 +186,13 @@ JNIEXPORT jint JNICALL native_init(JNIEnv * env, jobject thiz, jobject jrect,
     return JNI_OK;
 }
 
-/*
- * Copyright: Rockchip
- * Author: ZhuangChao
- * Function: native_clear
- * Description: Clear Screen with clearMode
- * Input: The clearMode means use which mode to clear, it is 0 or 1.
- */
-JNIEXPORT jint JNICALL native_clear(JNIEnv * env, jobject thiz, jint clearMode)
+JNIEXPORT jint JNICALL native_clear(JNIEnv * env, jobject thiz)
 {
     LOGD("Flash test : +++++++++++++ native_clear()");
-    paintWorker->Clear(clearMode);
+    paintWorker->Clear();
     return JNI_OK;
 }
 
-/*
- * Copyright: Rockchip
- * Author: ZhuangChao
- * Function: native_clear
- * Description: Exit the PaintWorker thread.
- */
 JNIEXPORT jint JNICALL native_exit(JNIEnv * env, jobject thiz)
 {
     LOGD("Flash test : +++++++++++++ native_exit()");
@@ -231,13 +211,6 @@ JNIEXPORT jint JNICALL native_exit(JNIEnv * env, jobject thiz)
     return JNI_OK;
 }
 
-/*
- * Copyright: Rockchip
- * Author: ZhuangChao
- * Function: native_undo
- * Description: Undo the last drawing.
- * Input: Use left, top, right, bottom to refresh the screen.
- */
 JNIEXPORT jint JNICALL native_undo(JNIEnv * env, jobject thiz, jint left, jint top, jint right, jint bottom)
 {
     LOGD("Flash test : +++++++++++++ native_undo()");
@@ -246,13 +219,6 @@ JNIEXPORT jint JNICALL native_undo(JNIEnv * env, jobject thiz, jint left, jint t
     return status;
 }
 
-/*
- * Copyright: Rockchip
- * Author: ZhuangChao
- * Function: native_undo
- * Description: Undo the last drawing.
- * Input: Use left, top, right, bottom to refresh the screen.
- */
 JNIEXPORT jint JNICALL native_redo(JNIEnv * env, jobject thiz, jint left, jint top, jint right, jint bottom)
 {
     LOGD("Flash test : +++++++++++++ native_redo()");
@@ -261,13 +227,6 @@ JNIEXPORT jint JNICALL native_redo(JNIEnv * env, jobject thiz, jint left, jint t
     return status;
 }
 
-/*
- * Copyright: Rockchip
- * Author: ZhuangChao
- * Function: native_redraw
- * Description: Playback the process of drawing.
- * Input: Use left, top, right, bottom to refresh the screen.
- */
 JNIEXPORT jint JNICALL native_redraw(JNIEnv * env, jobject thiz, jint left, jint top, jint right, jint bottom)
 {
     LOGD("Flash test : +++++++++++++ native_redraw()");
@@ -275,13 +234,6 @@ JNIEXPORT jint JNICALL native_redraw(JNIEnv * env, jobject thiz, jint left, jint
     return JNI_OK;
 }
 
-/*
- * Copyright: Rockchip
- * Author: ZhuangChao
- * Function: native_eraser
- * Description: Switch the pen's mode from pen to eraser, or from eraser to pen, it's up to the mode.
- * Input: The mode decides the pen's mode.
- */
 JNIEXPORT jint JNICALL native_eraser(JNIEnv * env, jobject thiz, jboolean isEraserEnable)
 {
     LOGD("Flash test : +++++++++++++ native_eraser()");
@@ -289,14 +241,6 @@ JNIEXPORT jint JNICALL native_eraser(JNIEnv * env, jobject thiz, jboolean isEras
     return JNI_OK;
 }
 
-/*
- * Copyright: Rockchip
- * Author: ZhuangChao
- * Function: native_set_is_drawing
- * Description: Set the flag isDrawing, it will prohibit other drawing operations
- * while already existing drawing operations are in progress.
- * Input: The isDrawing is a lock to control drawing, it is 0 or 1.
- */
 JNIEXPORT jint JNICALL native_is_handwriting_enable(JNIEnv * env, jobject thiz, jboolean isHangdWritingEnable)
 {
     LOGD("Flash test : +++++++++++++ native_is_handwriting_enable()");
@@ -304,13 +248,6 @@ JNIEXPORT jint JNICALL native_is_handwriting_enable(JNIEnv * env, jobject thiz, 
     return JNI_OK;
 }
 
-/*
- * Copyright: Rockchip
- * Author: ZhuangChao
- * Function: native_recovery
- * Description: Recovery the drawing information from Screen_Off to Screen_On.
- * Input: Use left, top, right, bottom to refresh the screen.
- */
 JNIEXPORT jint JNICALL native_recovery(JNIEnv * env, jobject thiz, jint left, jint top, jint right, jint bottom)
 {
     LOGD("Flash test : +++++++++++++ native_recovery()");
@@ -398,10 +335,10 @@ JNIEXPORT jint JNICALL native_set_pen_width(JNIEnv * env, jobject thiz, jint pen
     return JNI_OK;
 }
 
-JNIEXPORT jint JNICALL native_set_pen_color(JNIEnv * env, jobject thiz, jboolean isInitColor, jint penColor)
+JNIEXPORT jint JNICALL native_set_pen_color(JNIEnv * env, jobject thiz, jint penColor)
 {
     LOGD("Flash test : +++++++++++++ native_set_pen_color()");
-    paintWorker->SetPenColor(isInitColor, penColor);
+    paintWorker->SetPenColor(penColor);
     return JNI_OK;
 }
 
@@ -452,7 +389,7 @@ JNIEXPORT jbyteArray JNICALL Java_com_intelgine_handwrite_HandWrite_getPixels(JN
 static JNINativeMethod gMethods[] = {
     { "native_init",    "(Landroid/graphics/Rect;ZLandroid/graphics/Rect;)I",   (void*) native_init },
     { "native_exit",    "()I",  (void*) native_exit },
-    { "native_clear",       "(I)I",  (void*) native_clear },
+    { "native_clear",       "()I",  (void*) native_clear },
     { "native_undo",      "(IIII)I",  (void*) native_undo },
     { "native_redo",      "(IIII)I",  (void*) native_redo },
     { "native_redraw",      "(IIII)I",  (void*) native_redraw },
@@ -466,7 +403,7 @@ static JNINativeMethod gMethods[] = {
     { "native_test_draw",      "(Z)I",  (void*) native_test_draw },
     { "native_get_notelist",      "()Ljava/util/ArrayList;",  (void*) native_get_notelist },
     { "native_set_pen_width",      "(I)I",  (void*) native_set_pen_width },
-    { "native_set_pen_color",      "(ZI)I",  (void*) native_set_pen_color },
+    { "native_set_pen_color",      "(I)I",  (void*) native_set_pen_color },
     { "native_draw_bitmap",      "(Landroid/graphics/Bitmap;IIIII)I",  (void*) native_draw_bitmap }
 };
 

@@ -1,5 +1,3 @@
-
-
 /*
  * Copyright (C) 2018 Fuzhou Rockchip Electronics Co.Ltd.
  *
@@ -235,7 +233,7 @@ void PaintWorker::ReDrawPoint(int x, int y, int action, int penWidth, int penCol
             if(!EraserEnable) {
                 commitWorker.setPenWidth(penWidth);
                 mPaint.setStrokeWidth(penWidth);
-                SetPenColor(false, penColor);
+                SetPenColor(penColor);
                 canvas->drawLine(RelastX, RelastY, x, y, mPaint);
             }  else {
                 commitWorker.setPenWidth(penWidth);
@@ -277,7 +275,7 @@ int PaintWorker::Undo(int left, int top, int right, int bottom)
     if(mNoteList.size() > 0) {
         mRevokeNoteList.push_back(mNoteList.back());
         mNoteList.pop_back();
-        Clear(0);
+        Clear();
         list<list<PointStruct>>::iterator itPath;
         list<PointStruct>::iterator itPoint;
         list<PointStruct> list_tmp;
@@ -291,7 +289,7 @@ int PaintWorker::Undo(int left, int top, int right, int bottom)
             }
         }
         ShowDrawPoint(left, top, right, bottom);
-        SetPenColor(true, pen_color);
+        SetPenColor(pen_color);
         return 1;
     } else {
         //ALOGD("----noteList.size <= 0");
@@ -304,7 +302,7 @@ int PaintWorker::Redo(int left, int top, int right, int bottom)
     if(mRevokeNoteList.size() > 0) {
         mNoteList.push_back(mRevokeNoteList.back());
         mRevokeNoteList.pop_back();
-        Clear(0);
+        Clear();
         list<list<PointStruct>>::iterator itPath;
         list<PointStruct>::iterator itPoint;
         list<PointStruct> list_tmp;
@@ -318,7 +316,7 @@ int PaintWorker::Redo(int left, int top, int right, int bottom)
             }
         }
         ShowDrawPoint(left, top, right, bottom);
-        SetPenColor(true, pen_color);
+        SetPenColor(pen_color);
         return 1;
     } else {
         //ALOGD("----noteList.size <= 0");
@@ -457,11 +455,9 @@ void PaintWorker::SetPenWidth(int width)
     this->pen_width = width;
 }
 
-void PaintWorker::SetPenColor(bool isInitColor, int color)
+void PaintWorker::SetPenColor(int color)
 {
-    //ALOGD("---isInitColor=%d,color=%d \n", isInitColor, color);
-    if(isInitColor)
-        this->pen_color = color;
+    this->pen_color = color;
     if (color == PEN_BLACK_COLOR) {
         mPaint.setARGB(255, 0, 0, 0);
         commitWorker.setPenColor(PEN_BLACK_COLOR);
@@ -504,22 +500,10 @@ void PaintWorker::SetPenColor(bool isInitColor, int color)
  * Copyright: Rockchip
  * Author: ZhuangChao
  * Function: clear
- * Description: There are three clearModes, 1.Use the incomplete clearScreen method;
- * 2.Clear the noteVector and use the complete clearScreen method;
- * 3.Use the complete clearScreen method;
- * Input: The clearMode is the mode to control clearing, it is 0, 1, or 2.
  */
-void PaintWorker::Clear(int clearMode)
+void PaintWorker::Clear()
 {
-    if(clearMode == 0) {//只清除rga buffer
-        commitWorker.clearScreen(false);
-    } else if(clearMode == 1) {//清空notelist，清除rga_buffer、gray16_buffer
-        mNoteList.clear();
-        mRevokeNoteList.clear();
-        commitWorker.clearScreen(true);
-    } else if (clearMode == 2) {//清除rga_buffer、gray16_buffer,送显
-        commitWorker.clearScreen(true);
-    }
+    commitWorker.clearScreen();
 }
 
 void PaintWorker::Dump(void)

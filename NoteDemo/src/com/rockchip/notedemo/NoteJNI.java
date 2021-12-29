@@ -26,7 +26,7 @@ public class NoteJNI {
     // JNI
     public native int native_init(Rect rect, boolean isFilterFixedArea, Rect filterRect);
     public native int native_exit();
-    public native int native_clear(int clearMode);
+    public native int native_clear();
     public native int native_undo(int left, int top, int right, int bottom);
     public native int native_redo(int left, int top, int right, int bottom);
     public native int native_redraw(int left, int top, int right, int bottom);
@@ -40,7 +40,7 @@ public class NoteJNI {
     public native int native_show_draw_point(int left, int top, int right, int bottom);
     public static native ArrayList<PointStruct> native_get_notelist();
     public native int native_set_pen_width(int penWidth);
-    public native int native_set_pen_color(boolean isInitColor, int penColor);
+    public native int native_set_pen_color(int penColor);
     public native int native_draw_bitmap(Bitmap bitmap, int deviceId, int left, int top, int right, int bottom);
 
     public NoteJNI(Context context) {

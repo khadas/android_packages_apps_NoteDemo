@@ -105,31 +105,14 @@ public class NoteView extends View {
     @Override
     protected void onDraw(android.graphics.Canvas canvas) {
         super.onDraw(canvas);
-        //Log.d(TAG, "isChangeOverlay: " + isChangeOverlay + ",isEraserEnable: " + isEraserEnable);\
         Log.d(TAG, "onDraw: ");
         if(mBitmap != null) {
             canvas.drawBitmap(mBitmap, 0, 0, null);
-            if (isChangeOverlay) {
+            if (isChangeOverlay && MainActivity.initFlag) {
                 mNativeJNI.native_is_overlay_enable(false);
                 isChangeOverlay = false;
             }
         }
-        /*if(mBitmap != null && mNullBitmap != null) {
-            if (isEraserEnable) {
-                canvas.drawBitmap(mNullBitmap, 0, 0, null);
-                isUndoEnable = false;
-            } else if (isRecoveryEnable) {
-                canvas.drawBitmap(mRecoveryBitmap, 0, 0, null);
-                isRecoveryEnable = false;
-            } else {
-                Log.d(TAG, "onDraw: ");
-                canvas.drawBitmap(mBitmap, 0, 0, null);
-            }
-            if (isChangeOverlay && !isEraserEnable) {
-                mNativeJNI.native_is_overlay_enable(false);
-                isChangeOverlay = false;
-            }
-        }*/
     }
 
     @Override
@@ -140,9 +123,11 @@ public class NoteView extends View {
                 isChangeOverlay = true;
                 postInvalidate();
             }
-            mNativeJNI.native_is_handwriting_enable(false);
+            if(MainActivity.initFlag) {
+                mNativeJNI.native_is_handwriting_enable(false);
+            }
         } else {
-            if(!isEraserEnable) {
+            if(!isEraserEnable && MainActivity.initFlag) {
                 mNativeJNI.native_is_handwriting_enable(true);
             }
         }
@@ -260,10 +245,6 @@ public class NoteView extends View {
         return initStatus;
     }
 
-    public void exitNativeOnly() {
-        mNativeJNI.native_exit();
-    }
-
     public void clear() {
         if (mBitmap != null) {
             Log.d(TAG, "clear: ");
@@ -273,7 +254,7 @@ public class NoteView extends View {
             mPointList.clear();
             mCount = 0;
         }
-        if (mPointList != null) {
+        if (mNoteList != null) {
             mNoteList.clear();
         }
         if (mPathList != null) {
