@@ -240,7 +240,7 @@ CommitWorker::~CommitWorker()
         close(ebc_fd);
     }
     if(ebc_buffer_base != NULL) {
-        munmap(ebc_buffer_base, EINK_FB_SIZE * 4);
+        munmap(ebc_buffer_base, EINK_FB_SIZE * 5);
         ebc_buffer_base = NULL;
     }
     if(rgba_buffer != NULL) {
