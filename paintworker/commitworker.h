@@ -120,6 +120,7 @@ public:
     void init_draw_win_info(int x1, int y1, int x2, int y2);
     void setPenWidth(int width);
     void setPenColor(int color);
+    void drawBuf(void);
     void clearScreen(bool isSendBuffer);
     void dump(void);
     void IsOverlayEnable(bool isOverlayEnable);

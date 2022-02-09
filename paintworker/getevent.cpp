@@ -86,6 +86,10 @@ static int open_device(const char* device)
         fprintf(stderr, "out of memory\n");
         return -1;
     }
+
+    unsigned int clockId = CLOCK_MONOTONIC;
+    ioctl(fd, EVIOCSCLOCKID, &clockId);
+
     device_names = new_device_names;
     ufds[nfds].fd = fd;
     ufds[nfds].events = POLLIN;

@@ -335,6 +335,9 @@ void PaintWorker::Routine()
     }
 
     if (get_event(&e, 500) == 0) {
+        //nsecs_t ev = systemTime(SYSTEM_TIME_MONOTONIC);
+	 //long te = static_cast<long>(e.time.tv_sec) * 1000000 + e.time.tv_usec;
+
         /*
         *  read axis (x, y)
         */
@@ -393,9 +396,10 @@ void PaintWorker::Routine()
                 if(!mIsFilterFixedArea) {
                     //ALOGD("---start drawline --x=%d--y=%d \n", x, y);
                     if(x > win_x1 && x < win_x2 && y > win_y1 && y < win_y2) {
-                        if(lastX != 0 || lastY != 0) {
+                        if(lastX == 0 && lastY == 0)
+                            commitWorker.set_point_info(x, y);
+                        else
                             Move(x, y);
-                        }
                         lastX = x;
                         lastY = y;
                     } else {
@@ -406,9 +410,10 @@ void PaintWorker::Routine()
                     if(x > win_x1 && x < win_x2 && y > win_y1 && y < win_y2 &&
                        !(x > filter_fixed_x1 && x < filter_fixed_x2 && y > filter_fixed_y1 && y < filter_fixed_y2)) {
                         //ALOGD("---start drawline -lastX=%d--lastY=%d--x=%d--y=%d \n",lastX,lastY,x,y);
-                        if(lastX != 0 || lastY != 0) {
+                        if(lastX == 0 && lastY == 0)
+                            commitWorker.set_point_info(x, y);
+                        else
                             Move(x, y);
-                        }
                         lastX = x;
                         lastY = y;
                     } else if((!(x > filter_fixed_x1 && x < filter_fixed_x2
@@ -422,6 +427,9 @@ void PaintWorker::Routine()
                     }
                 }
             }
+            //nsecs_t end = systemTime(SYSTEM_TIME_MONOTONIC);
+            //ALOGD("latency test : event latency = %0.3fms\n", (ev - (te*1000)) * 0.000001f);
+            //ALOGD("latency test: drawcanvas, time=%0.3fms\n", (end - ev) * 0.000001f);
         }
     }
     return;
@@ -636,7 +644,7 @@ void PaintWorker::Move(int x, int y)
     canvas->drawLine(lastX, lastY, x, y, mPaint);
     commitWorker.set_win_info(x, y);
     if (x != lastX || y != lastY)
-        commitWorker.Signal();
+        commitWorker.drawBuf();
     point.x = x;
     point.y = y;
     point.pressedValue = m_pressed_value;

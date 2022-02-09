@@ -52,7 +52,7 @@
 
 using namespace android;
 
-static pthread_mutex_t win_info_lock;
+//static pthread_mutex_t win_info_lock;
 static int ebc_fd = -1;
 static bool mIsSendBuffer = false;
 static bool mIsSyncBitmap = false;
@@ -277,7 +277,7 @@ int CommitWorker::Init()
         ALOGE("ENABLE_EBC_OVERLAY failed\n");
     }
 
-    pthread_mutex_init(&win_info_lock, NULL);
+    //pthread_mutex_init(&win_info_lock, NULL);
 
     update_enable = false;
     return InitWorker();
@@ -301,23 +301,23 @@ void CommitWorker::setPenColor(int color)
 
 void CommitWorker::set_point_info(int x, int y)
 {
-    pthread_mutex_lock(&win_info_lock);
+    //pthread_mutex_lock(&win_info_lock);
     last_x = x;
     last_y = y;
-    update_enable = true;
+    //update_enable = true;
     win_info.left = x;
     win_info.right = x;
     win_info.top = y;
     win_info.bottom = y;
-    pthread_mutex_unlock(&win_info_lock);
+    //pthread_mutex_unlock(&win_info_lock);
 }
 
 void CommitWorker::set_win_info(int x, int y)
 {
-    pthread_mutex_lock(&win_info_lock);
+    //pthread_mutex_lock(&win_info_lock);
     last_x = x;
     last_y = y;
-    update_enable = true;
+    //update_enable = true;
     if(win_info.left > x)
         win_info.left = x;
     if(win_info.right < x)
@@ -326,7 +326,7 @@ void CommitWorker::set_win_info(int x, int y)
         win_info.top = y;
     if(win_info.bottom < y)
         win_info.bottom = y;
-    pthread_mutex_unlock(&win_info_lock);
+    //pthread_mutex_unlock(&win_info_lock);
 }
 
 void CommitWorker::set_first_win_info()
@@ -335,18 +335,49 @@ void CommitWorker::set_first_win_info()
     win_info.right = last_x;
     win_info.top = last_y;
     win_info.bottom = last_y;
-    update_enable = false;
+    //update_enable = false;
 }
 
 void CommitWorker::init_draw_win_info(int x1, int y1, int x2, int y2)
 {
     ALOGE("Flash test : +++++++++++++ native_init() read init_draw_win_info(%d, %d, %d, %d)\n", x1, y1, x2, y2);
-    pthread_mutex_lock(&win_info_lock);
+    //pthread_mutex_lock(&win_info_lock);
     win_info.left = x1;
     win_info.right = x2;
     win_info.top = y1;
     win_info.bottom = y2;
-    pthread_mutex_unlock(&win_info_lock);
+    //pthread_mutex_unlock(&win_info_lock);
+}
+
+void CommitWorker::drawBuf(void)
+{
+        struct ebc_buf_info_t buf_info;
+        //nsecs_t start = systemTime(SYSTEM_TIME_MONOTONIC);
+
+        buf_info.win_x1 = win_info.left - pen_width >= 0 ? win_info.left - pen_width : 0;
+        buf_info.win_y1 = win_info.top - pen_width >= 0 ? win_info.top - pen_width : 0;
+        buf_info.win_x2 = win_info.right + pen_width <= ebc_buf_info.width ? win_info.right + pen_width : ebc_buf_info.width;
+        buf_info.win_y2 = win_info.bottom + pen_width <= ebc_buf_info.height ? win_info.bottom + pen_width : ebc_buf_info.height;
+        set_first_win_info();
+        unsigned long vaddr_real = intptr_t(ebc_buffer_base);
+
+        Rect rect = Rect(buf_info.win_x1, buf_info.win_y1, buf_info.win_x2, buf_info.win_y2);
+        Region region = Region(rect);
+        buf_info.epd_mode = EPD_OVERLAY;
+
+        if (ebc_buf_info.panel_color == 2)
+            Rgb888_to_color_eink2((char *)gray16_buffer, (int *)rgba_buffer, ebc_buf_info.height, ebc_buf_info.width, ebc_buf_info.width, &rect);
+        else
+            gray256_to_gray2_fix((uint8_t *)(gray16_buffer), (uint8_t *)rgba_buffer, ebc_buf_info.height, ebc_buf_info.width,ebc_buf_info.width,region,pen_color);
+
+        if(ioctl(ebc_fd, EBC_SEND_OSD_BUFFER,&buf_info)!=0) {
+            fprintf(stderr,"SET_EBC_SEND_BUFFER failed\n");
+            return;
+        }
+        //nsecs_t end = systemTime(SYSTEM_TIME_MONOTONIC);
+        //ALOGD("latency test:buf transfer,time=%0.3fms\n", (end - start) * 0.000001f);
+        return;
+
 }
 
 void CommitWorker::Routine()
@@ -369,14 +400,14 @@ void CommitWorker::Routine()
         }
 
         struct ebc_buf_info_t buf_info;
-
-        pthread_mutex_lock(&win_info_lock);
+        //nsecs_t start = systemTime(SYSTEM_TIME_MONOTONIC);
+        //pthread_mutex_lock(&win_info_lock);
         buf_info.win_x1 = win_info.left - pen_width >= 0 ? win_info.left - pen_width : 0;
         buf_info.win_y1 = win_info.top - pen_width >= 0 ? win_info.top - pen_width : 0;
         buf_info.win_x2 = win_info.right + pen_width <= ebc_buf_info.width ? win_info.right + pen_width : ebc_buf_info.width;
         buf_info.win_y2 = win_info.bottom + pen_width <= ebc_buf_info.height ? win_info.bottom + pen_width : ebc_buf_info.height;
         set_first_win_info();
-        pthread_mutex_unlock(&win_info_lock);
+        //pthread_mutex_unlock(&win_info_lock);
         unsigned long vaddr_real = intptr_t(ebc_buffer_base);
 
         Rect rect = Rect(buf_info.win_x1, buf_info.win_y1, buf_info.win_x2, buf_info.win_y2);
@@ -392,6 +423,8 @@ void CommitWorker::Routine()
             fprintf(stderr,"SET_EBC_SEND_BUFFER failed\n");
             return;
         }
+        //nsecs_t end = systemTime(SYSTEM_TIME_MONOTONIC);
+        //ALOGD("latency test: buf transfer, time=%0.3fms", (end - start) * 0.000001f);
         return;
     } else {
         int ret = Unlock();
