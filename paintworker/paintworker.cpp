@@ -329,12 +329,13 @@ int PaintWorker::Redo(int left, int top, int right, int bottom)
 void PaintWorker::Routine()
 {
     input_event e;
-    if(!isHandwritingEnable) {
-        //ALOGD("disable handwriting\n");
-        return;
-    }
 
     if (get_event(&e, 500) == 0) {
+        if(!isHandwritingEnable) {
+            //ALOGD("disable handwriting\n");
+            return;
+        }
+
         //nsecs_t ev = systemTime(SYSTEM_TIME_MONOTONIC);
 	 //long te = static_cast<long>(e.time.tv_sec) * 1000000 + e.time.tv_usec;
 
