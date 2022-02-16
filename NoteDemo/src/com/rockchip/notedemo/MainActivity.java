@@ -161,7 +161,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        Log.d(TAG, "Flash test : +++++++ onCreate()");
+        Log.d(TAG, "Flash test : +++++++ onCreate(), initFlag = " + initFlag);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
         mContext = MainActivity.this;
@@ -525,6 +525,7 @@ public class MainActivity extends Activity {
             mNativeJNI.native_exit();
             mView.clear();
             unregisterReceiver(mBatInfoReceiver);
+            initFlag = false;
         }
         super.onDestroy();
     }
