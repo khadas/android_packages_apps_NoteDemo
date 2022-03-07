@@ -585,7 +585,7 @@ void PaintWorker::Up(int x, int y)
     isDown = false;
     lastX = 0;
     lastY = 0;
-    PointStruct point;
+    /*PointStruct point;
     point.x = x;
     point.y = y;
     point.pressedValue = m_pressed_value;
@@ -595,7 +595,7 @@ void PaintWorker::Up(int x, int y)
     point.eraserEnable = isEraserEnable;
     point.strokesEnable = isStrokesEnable;
     mPathList.push_back(point);
-    mNoteList.push_back(mPathList);
+    mNoteList.push_back(mPathList);*/
     sendWritingDataToJava(lastX, lastY, x, y, m_pressed_value, PEN_BLACK_COLOR, PEN_WIDTH,
                           ACTION_UP, isEraserEnable, isStrokesEnable);
 }
@@ -610,7 +610,7 @@ void PaintWorker::Down()
 void PaintWorker::Move(int x, int y)
 {
     //ALOGD("---move--- x:%d,y:%d", x, y);
-    PointStruct point;
+    //PointStruct point;
     if(isStrokesEnable) {
         int penWidth = 4;
         if (m_pressed_value <= 2000) {
@@ -630,7 +630,7 @@ void PaintWorker::Move(int x, int y)
     commitWorker.set_win_info(x, y);
     if (x != lastX || y != lastY)
         commitWorker.drawBuf();
-    point.x = x;
+    /*point.x = x;
     point.y = y;
     point.pressedValue = m_pressed_value;
     point.penColor = pen_color;
@@ -638,7 +638,7 @@ void PaintWorker::Move(int x, int y)
     point.action = ACTION_MOVE;
     point.eraserEnable = isEraserEnable;
     point.strokesEnable = isStrokesEnable;
-    mPathList.push_back(point);
+    mPathList.push_back(point);*/
     //ALOGD("---point.penColor=%d \n", point.penColor);
     sendWritingDataToJava(lastX, lastY, x, y, m_pressed_value, pen_color,
                           pen_width, ACTION_MOVE, isEraserEnable, isStrokesEnable);
@@ -648,7 +648,7 @@ void PaintWorker::Out(int x, int y)
 {
     //ALOGD("---zc--- outside");
     isDown = false;
-    PointStruct point;
+    /*PointStruct point;
     point.x = x;
     point.y = y;
     point.pressedValue = m_pressed_value;
@@ -658,7 +658,7 @@ void PaintWorker::Out(int x, int y)
     point.eraserEnable = isEraserEnable;
     point.strokesEnable = isStrokesEnable;
     mPathList.push_back(point);
-    mNoteList.push_back(mPathList);
+    mNoteList.push_back(mPathList);*/
     sendWritingDataToJava(lastX, lastY, x, y, m_pressed_value, PEN_BLACK_COLOR, PEN_WIDTH,
                           ACTION_OUT, isEraserEnable, isStrokesEnable);
 }

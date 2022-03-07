@@ -46,7 +46,7 @@ public class NoteView extends View {
     private int mDrawable = -1;
 
     private Canvas mCanvas = null;
-    private static Bitmap mBitmap = null; //绘制当前页面使用
+    private Bitmap mBitmap = null; //绘制当前页面使用
     private Bitmap mNullBitmap = null;
     private Bitmap mRecoveryBitmap = null; //
     private Paint mPaint;//画笔
@@ -77,10 +77,7 @@ public class NoteView extends View {
     private Rect mRect;
 
     public NoteView(Context context) {
-        super(context);
-        mContext = context;
-		Log.d(TAG, "NoteView1");
-        initView();
+        this(context, null);
     }
 
     public NoteView(Context context, AttributeSet attrs) {
@@ -132,6 +129,22 @@ public class NoteView extends View {
             }
         }
         super.onWindowFocusChanged(hasFocus);
+    }
+
+    public void destoryView() {
+        if (null != mBitmap) {
+            mBitmap.recycle();
+            mBitmap = null;
+        }
+        if (null != mNullBitmap) {
+            mNullBitmap.recycle();
+            mNullBitmap = null;
+        }
+
+        if (null != mPenThread) {
+            mPenThread.setEnable(false);
+            mPenThread = null;
+        }
     }
 
     @Override
@@ -193,7 +206,7 @@ public class NoteView extends View {
         mPathList = new ArrayList<PointStruct>();
         mNoteList = new ArrayList<ArrayList<PointStruct>>();
         mRevokeNoteList = new ArrayList<ArrayList<PointStruct>>();
-        mNativeJNI = new NoteJNI(mContext);
+        mNativeJNI = new NoteJNI();
         mPenThread = new PenThread();
     }
 
@@ -272,6 +285,7 @@ public class NoteView extends View {
         //Log.d(TAG, "pointStruct.action: " + pointStruct.action);
         if (mBitmap == null || mCanvas == null) {
             Log.d(TAG, "mBitmap == null || mCanvas == null ");
+            return;
         }
         if (pointStruct.action == PointStruct.ACTION_DOWN) {
             //Log.d(TAG, "down");

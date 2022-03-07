@@ -14,7 +14,6 @@ import java.util.Vector;
 public class NoteJNI {
     private static final String TAG = "NoteJNI";
 
-    private static Context mContext;
     private static NoteView mNoteView;
     private static Long mStartTime;
     private static Long mEndTime;
@@ -43,16 +42,8 @@ public class NoteJNI {
     public native int native_set_pen_color(int penColor);
     public native int native_draw_bitmap(Bitmap bitmap, int deviceId, int left, int top, int right, int bottom);
 
-    public NoteJNI(Context context) {
-        Log.d(TAG, "NoteJNI");
-        mContext = context;
-        getClassLoader();
-        System.loadLibrary("paintworker");
-    }
-
     public NoteJNI() {
         Log.d(TAG, "NoteJNI");
-        getClassLoader();
         System.loadLibrary("paintworker");
     }
 

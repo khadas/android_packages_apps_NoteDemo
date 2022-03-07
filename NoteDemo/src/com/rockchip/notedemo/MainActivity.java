@@ -45,10 +45,9 @@ import static java.lang.Thread.sleep;
 public class MainActivity extends Activity {
     private static final String TAG = "MainActivity";
 
-    private static Context mContext;
     private static Handler mHandler;
 
-    public static NoteView mView;
+    private NoteView mView;
     private Button mTestBtn;
     private Button mSaveBtn;
     private Button mBackgroundBtn;
@@ -91,7 +90,7 @@ public class MainActivity extends Activity {
         public void handleMessage(Message msg) {
             switch (msg.what) {
                 case USB_ATTACHED:
-                    Toast toast = Toast.makeText(mContext, (String)msg.obj, Toast.LENGTH_LONG);
+                    Toast toast = Toast.makeText(MainActivity.this, (String)msg.obj, Toast.LENGTH_LONG);
                     toast.show();
                     break;
             }
@@ -164,11 +163,10 @@ public class MainActivity extends Activity {
         Log.d(TAG, "Flash test : +++++++ onCreate(), initFlag = " + initFlag);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
-        mContext = MainActivity.this;
         mView = (NoteView) findViewById(R.id.note_view);
         //设置竖屏
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
-        mNativeJNI = new NoteJNI(mContext);
+        mNativeJNI = new NoteJNI();
         mBackgroundBtn = (Button) findViewById(R.id.background);
         mBackgroundBtn.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -527,6 +525,7 @@ public class MainActivity extends Activity {
             unregisterReceiver(mBatInfoReceiver);
             initFlag = false;
         }
+        mView.destoryView();
         super.onDestroy();
     }
 
