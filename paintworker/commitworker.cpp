@@ -156,9 +156,9 @@ void Luma8bit_to_4bit_bw(short int  *src,  char *dst, int w)
 
     for (i = 0; i < w; i += 2) {
         src_data =  *src++;
-        g0 = src_data & 0x0f;
+        g0 = (src_data & 0xf0) >> 4;
 
-        g1 = ((src_data & 0x0f00) >> 4);
+        g1 = ((src_data & 0xf000) >> 8);
 
         *dst++ = g1 | g0;
     }
