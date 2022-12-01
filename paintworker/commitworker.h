@@ -45,9 +45,15 @@ using namespace android;
 #define EINK_FB_SIZE		0x400000 /* 4M */
 
 /*
+* ebc buf format
+*/
+#define EBC_Y4 (0)
+#define EBC_Y8 (1)
+
+/*
  * ebc system ioctl command
  */
-#define EBC_GET_BUFFER			(0x7000)
+#define EBC_GET_BUFFER				(0x7000)
 #define EBC_SEND_BUFFER			(0x7001)
 #define EBC_GET_BUFFER_INFO		(0x7002)
 #define EBC_SET_FULL_MODE_NUM	(0x7003)
@@ -55,6 +61,16 @@ using namespace android;
 #define EBC_DISABLE_OVERLAY		(0x7005)
 #define EBC_GET_OSD_BUFFER		(0x7006)
 #define EBC_SEND_OSD_BUFFER		(0x7007)
+#define EBC_NEW_BUF_PREPARE		(0x7008)
+#define EBC_SET_DIFF_PERCENT		(0x7009)
+#define EBC_WAIT_NEW_BUF_TIME	(0x700a)
+#define EBC_GET_OVERLAY_STATUS	(0x700b)
+#define EBC_ENABLE_BG_CONTROL	(0x700c)
+#define EBC_DISABLE_BG_CONTROL	(0x700d)
+#define EBC_ENABLE_RESUME_COUNT	(0x700e)
+#define EBC_DISABLE_RESUME_COUNT	(0x700f)
+#define EBC_GET_BUF_FORMAT		(0x7010)
+#define EBC_DROP_PREV_BUFFER		(0x7011)
 
 /*
  * IMPORTANT: Those values is corresponding to android hardware program,
@@ -132,6 +148,7 @@ protected:
 private:
     void onFirstRef();
     void *ebc_buffer_base = NULL;
+    int ebc_buf_format = EBC_Y4;
     struct ebc_buf_info_t ebc_buf_info;
     win_coordinate win_info;
     int last_x = 0;

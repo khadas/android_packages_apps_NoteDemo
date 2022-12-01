@@ -471,7 +471,7 @@ void PaintWorker::SetPenColor(int color)
         mPaint.setARGB(255, 255, 0, 0);
         commitWorker.setPenColor(PEN_RED_COLOR);
     } else if (color == PEN_WHITE_COLOR) {
-        mPaint.setARGB(255, 30, 30, 30);
+        mPaint.setARGB(255, 0xe0, 0xe0, 0xe0);
         commitWorker.setPenColor(PEN_WHITE_COLOR);
     }
 }

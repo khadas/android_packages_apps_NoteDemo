@@ -148,6 +148,18 @@ void Rgb888_to_color_eink2(char *dst, int *src, int fb_height, int fb_width, int
     }
 }
 
+void Luma8bit_to_8bit_bw(short int *src, short int *dst, int w)
+{
+    int i;
+    //short int src_data;
+
+    for (i = 0; i < w; i += 2) {
+        //src_data =  *src++;
+        //*dst++ = src_data & 0xf0f0;
+        *dst++ = *src++;
+    }
+}
+
 void Luma8bit_to_4bit_bw(short int  *src,  char *dst, int w)
 {
     int i;
@@ -156,9 +168,9 @@ void Luma8bit_to_4bit_bw(short int  *src,  char *dst, int w)
 
     for (i = 0; i < w; i += 2) {
         src_data =  *src++;
-        g0 = src_data & 0x0f;
+        g0 = (src_data & 0xf0) >> 4;
 
-        g1 = ((src_data & 0x0f00) >> 4);
+        g1 = (src_data & 0xf000) >> 8;
 
         *dst++ = g1 | g0;
     }
@@ -192,7 +204,7 @@ void Luma8bit_to_4bit_gray(short int  *src,  char *dst, int w, int parity)
 }
 
 void gray256_to_gray2_fix(uint8_t *dst, uint8_t *src, int panel_h, int panel_w,
-                          int vir_width, Region region, int pen_color)
+                          int vir_width, Region region, int pen_color, int buf_format)
 {
     size_t count = 0;
     const Rect* rects = region.getArray(&count);
@@ -211,10 +223,14 @@ void gray256_to_gray2_fix(uint8_t *dst, uint8_t *src, int panel_h, int panel_w,
             w -=  (offset_dst + w) % 2;
         }
         for (int h = rects[i].top; h <= rects[i].bottom && h < panel_h; h++) {
-            if (pen_color > 2 && !mIsSyncBitmap)
+            if (pen_color > 2 && !mIsSyncBitmap) {
                 Luma8bit_to_4bit_gray((short int*)(src + offset), (char*)(dst + (offset_dst >> 1)), w, h&1);
-            else
-                Luma8bit_to_4bit_bw((short int*)(src + offset), (char*)(dst + (offset_dst >> 1)), w);
+            } else {
+                if (buf_format == EBC_Y4)
+                    Luma8bit_to_4bit_bw((short int*)(src + offset), (char*)(dst + (offset_dst >> 1)), w);
+                else
+                    Luma8bit_to_8bit_bw((short int*)(src + offset), (short int*)(dst + offset_dst), w);
+            }
             offset += panel_w;
             offset_dst += vir_width;
         }
@@ -261,6 +277,10 @@ int CommitWorker::Init()
         ALOGE("GET_EBC_BUFFER failed\n");
     }
 
+    if(ioctl(ebc_fd, EBC_GET_BUF_FORMAT, &ebc_buf_format)!=0){
+        ALOGE("EBC_GET_BUF_FORMAT failed\n");
+    }
+
     ebc_buffer_base = mmap(0, EINK_FB_SIZE * 5, PROT_READ|PROT_WRITE, MAP_SHARED, ebc_fd, 0);
     if (ebc_buffer_base == MAP_FAILED) {
         ALOGE("Error mapping the ebc buffer (%s)\n", strerror(errno));
@@ -271,7 +291,10 @@ int CommitWorker::Init()
         ALOGE("EBC_GET_OSD_BUFFER failed\n");
     }
     gray16_buffer = (int *)(vaddr_real + buf_info.offset);
-    memset(gray16_buffer, 0xff, ebc_buf_info.width * ebc_buf_info.height >> 1);
+    if (ebc_buf_format == EBC_Y4)
+        memset(gray16_buffer, 0xff, ebc_buf_info.width * ebc_buf_info.height >> 1);
+    else
+        memset(gray16_buffer, 0xff, ebc_buf_info.width * ebc_buf_info.height);
     ALOGD("width:%d,height:%d", ebc_buf_info.width, ebc_buf_info.height);
     if(ioctl(ebc_fd, EBC_ENABLE_OVERLAY, NULL) != 0) {
         ALOGE("ENABLE_EBC_OVERLAY failed\n");
@@ -368,7 +391,7 @@ void CommitWorker::drawBuf(void)
         if (ebc_buf_info.panel_color == 2)
             Rgb888_to_color_eink2((char *)gray16_buffer, (int *)rgba_buffer, ebc_buf_info.height, ebc_buf_info.width, ebc_buf_info.width, &rect);
         else
-            gray256_to_gray2_fix((uint8_t *)(gray16_buffer), (uint8_t *)rgba_buffer, ebc_buf_info.height, ebc_buf_info.width,ebc_buf_info.width,region,pen_color);
+            gray256_to_gray2_fix((uint8_t *)(gray16_buffer), (uint8_t *)rgba_buffer, ebc_buf_info.height, ebc_buf_info.width,ebc_buf_info.width,region,pen_color, ebc_buf_format);
 
         if(ioctl(ebc_fd, EBC_SEND_OSD_BUFFER,&buf_info)!=0) {
             fprintf(stderr,"SET_EBC_SEND_BUFFER failed\n");
@@ -417,7 +440,7 @@ void CommitWorker::Routine()
         if (ebc_buf_info.panel_color == 2)
             Rgb888_to_color_eink2((char *)gray16_buffer, (int *)rgba_buffer, ebc_buf_info.height, ebc_buf_info.width, ebc_buf_info.width, &rect);
         else
-            gray256_to_gray2_fix((uint8_t *)(gray16_buffer), (uint8_t *)rgba_buffer, ebc_buf_info.height, ebc_buf_info.width,ebc_buf_info.width,region,pen_color);
+            gray256_to_gray2_fix((uint8_t *)(gray16_buffer), (uint8_t *)rgba_buffer, ebc_buf_info.height, ebc_buf_info.width,ebc_buf_info.width,region,pen_color,ebc_buf_format);
 
         if(ioctl(ebc_fd, EBC_SEND_OSD_BUFFER,&buf_info)!=0) {
             fprintf(stderr,"SET_EBC_SEND_BUFFER failed\n");
@@ -445,7 +468,10 @@ void CommitWorker::clearScreen()
     else
         memset(rgba_buffer, 0xff, ebc_buf_info.height * ebc_buf_info.width);
 
-    memset(gray16_buffer, 0xff, ebc_buf_info.height * ebc_buf_info.width >> 1);
+    if (ebc_buf_format == EBC_Y4)
+        memset(gray16_buffer, 0xff, ebc_buf_info.width * ebc_buf_info.height >> 1);
+    else
+        memset(gray16_buffer, 0xff, ebc_buf_info.width * ebc_buf_info.height);
 
     struct ebc_buf_info_t buf_info;
 
@@ -483,7 +509,10 @@ void CommitWorker::dump(void)
     ////sprintf(data_name,"/data/dump/gray4bit_%d_%d.bin", ebc_buf_info.width, ebc_buf_info.height);
     file = fopen(data_name_1, "wb+");
     if (file) {
-        fwrite(gray16_buffer, ebc_buf_info.height * ebc_buf_info.width / 2 , 1, file);
+        if (ebc_buf_format == EBC_Y4)
+            fwrite(gray16_buffer, ebc_buf_info.height * ebc_buf_info.width >> 1, 1, file);
+        else
+            fwrite(gray16_buffer, ebc_buf_info.height * ebc_buf_info.width, 1, file);
         fclose(file);
     }
 }
