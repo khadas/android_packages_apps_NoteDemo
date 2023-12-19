@@ -47,7 +47,7 @@
 #include <SkStream.h>
 #include <SkRegion.h>
 #include <SkPath.h>
-#include "../../../../external/skia/include/private/SkTemplates.h"
+#include "../../../external/skia/include/private/base/SkTemplates.h"
 #include <system/graphics.h>
 #include <commitworker.h>
 #include <list>

@@ -28,7 +28,7 @@
 #include <gui/Surface.h>
 #include <gui/ISurfaceComposer.h>
 #include <gui/SurfaceComposerClient.h>
-#include <ui/DisplayInfo.h>
+//#include <ui/DisplayInfo.h>
 
 #include <SkTypeface.h>
 //#include <SkTemplates.h>
@@ -39,7 +39,7 @@
 #include <SkCanvas.h>
 #include <SkBitmap.h>
 #include <SkStream.h>
-#include "../../../external/skia/include/private/SkTemplates.h"
+#include "../../../external/skia/include/private/base/SkTemplates.h"
 
 #include <linux/input.h>
 #include "getevent.h"

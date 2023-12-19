@@ -571,7 +571,7 @@ void PaintWorker::DrawBitmap(void* pixels, int deviceId, int w, int h, int x1, i
         srcRect.setXYWH(0, 0, w, h);
         c.rotate(270.0f);
         c.translate(-y2, x1);
-        c.drawBitmapRect(bmp, srcRect, &mPaint);
+        //c.drawBitmapRect(bmp, srcRect, &mPaint);
     }
     commitWorker.setIsSyncBitmap(true);
     ShowDrawPoint(x1, y1, x2, y2);
