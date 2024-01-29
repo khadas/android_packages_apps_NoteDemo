@@ -566,12 +566,13 @@ void PaintWorker::DrawBitmap(void* pixels, int deviceId, int w, int h, int x1, i
     bmp.setPixels(pixels);
     SkCanvas c(bitmap);
     SkRect srcRect;
+    SkSamplingOptions sampling = SkSamplingOptions(SkFilterMode::kLinear, SkMipmapMode::kNearest); //SkSamplingOptions(SkFilterMode::kNearest);
     ALOGD("---zc---x1:%d,y1:%d,x2:%d,y2:%d \n", x1, y1, x2, y2);
     if(deviceId == 0) {//具体区域、旋转、平移要根据情况配置,从底层坐标系旋转移动为上层坐标系
         srcRect.setXYWH(0, 0, w, h);
         c.rotate(270.0f);
         c.translate(-y2, x1);
-        //c.drawBitmapRect(bmp, srcRect, &mPaint);
+        c.drawImageRect(bmp.asImage(), srcRect, sampling, &mPaint);
     }
     commitWorker.setIsSyncBitmap(true);
     ShowDrawPoint(x1, y1, x2, y2);
