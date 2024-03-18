@@ -65,14 +65,11 @@ public class NoteJNI {
                                                int action, boolean isEraserEnable, boolean isStrokesEnable) {
         //Log.d(TAG, "action: " + action);
         //Convert handwriting data
-        int Android_X = mScreenW - y;
-        int Android_Y = x - UI_Height;
-        int Android_LastX = mScreenW - lastY;
-        int Android_LastY = lastX - UI_Height;
-        /*int Android_X = y;
-        int Android_Y = mScreenH - x;
-        int Android_LastX = lastY;
-        int Android_LastY = mScreenH - lastX;*/
+        int Android_X = x;
+        int Android_Y = y - UI_Height;
+        int Android_LastX = lastX;
+        int Android_LastY = lastY - UI_Height;
+
         PointStruct pointStruct = new PointStruct(Android_LastX, Android_LastY, Android_X, Android_Y, pressedValue, penColor,
                                                     penWidth, action, isEraserEnable, isStrokesEnable);
         Message msg = mPointHandler.obtainMessage();

@@ -80,10 +80,9 @@ static SkBitmap bitmap;
 static SkCanvas *canvas;
 static SkPaint mPaint;
 static SkPaint mEraserPaint;
-static float XScale = 0.089;//0.999;//0.089;//0.059;//depend on pen device
-static float YScale = 0.089;//0.999;//0.089;//0.059;
-//static float XScale = 0.11;//0.999;//0.089;//0.059;//depend on pen device
-//static float YScale = 0.11;//0.999;//0.089;//0.059;
+
+static float XScale = XSCALE;
+static float YScale = YSCALE;
 
 static float mXScale = 0.999;//depend on device
 static float mYScale = 0.998;
@@ -104,14 +103,16 @@ static list <PointStruct> mPathList;//save the information of one path with poin
 static list <list<PointStruct>> mNoteList;//save the information of paths.
 static list <list<PointStruct>> mRevokeNoteList;//save the information of removing paths.
 
-
+static struct ebc_buf_info_t ebc_buf_info;
 
 
 PaintWorker::PaintWorker()
     : Worker("PaintWorker", HAL_PRIORITY_URGENT_DISPLAY)
 {
     fprintf(stderr, "new PaintWorker\n");
-
+    ALOGD("PEN_XSCALE = %f", XSCALE);
+    ALOGD("PEN_YSCALE = %f", YSCALE);
+    ALOGD("ROTATION = %d", ROTATION);
 }
 PaintWorker::~PaintWorker()
 {
@@ -156,8 +157,6 @@ int PaintWorker::Init(int left, int top, int right, int bottom, bool isFilterFix
         ALOGE("open /dev/ebc failed\n");
     }
 
-    struct ebc_buf_info_t ebc_buf_info;
-
     if(ioctl(fd, EBC_GET_BUFFER_INFO,&ebc_buf_info)!=0) {
         ALOGE("GET_EBC_BUFFER failed\n");
     }
@@ -183,22 +182,21 @@ int PaintWorker::Init(int left, int top, int right, int bottom, bool isFilterFix
     canvas = new SkCanvas(bitmap);
     if(NULL != canvas )
         ALOGD("---canvas exist\n");
-    //win_x1 = 0;
-    //win_y1 = 0;
-    //win_x2 = ebc_buf_info.width;
-    //win_y2 = ebc_buf_info.height;
-    //w103黑白
-    //左上角坐标
-    win_x1 = top;
-    win_y1 = left;
-    //右下角坐标
-    win_x2 = bottom;
-    win_y2 = right;
-    //w103彩屏
-    //win_x1 = left;
-    //win_y1 = top;
-    //win_x2 = left;
-    //win_y2 = bottom;
+    if (ROTATION == 90 || ROTATION == 270) {
+        //左上角坐标
+        win_x1 = top;
+        win_y1 = left;
+        //右下角坐标
+        win_x2 = bottom;
+        win_y2 = right;
+    } else {
+        //左上角坐标
+        win_x1 = left;
+        win_y1 = top;
+        //右下角坐标
+        win_x2 = right;
+        win_y2 = bottom;
+    }
     mIsFilterFixedArea = isFilterFixedArea;
     filter_fixed_x1 = y1;
     filter_fixed_y1 = win_y2 - x2;
@@ -597,8 +595,19 @@ void PaintWorker::Up(int x, int y)
     point.strokesEnable = isStrokesEnable;
     mPathList.push_back(point);
     mNoteList.push_back(mPathList);*/
-    sendWritingDataToJava(lastX, lastY, x, y, m_pressed_value, PEN_BLACK_COLOR, PEN_WIDTH,
+    if (ROTATION == 90) {
+        sendWritingDataToJava(lastY, ebc_buf_info.width - lastX, y, ebc_buf_info.width - x, m_pressed_value, PEN_BLACK_COLOR, PEN_WIDTH,
                           ACTION_UP, isEraserEnable, isStrokesEnable);
+    } else if (ROTATION == 180) {
+        sendWritingDataToJava(ebc_buf_info.width - lastX, ebc_buf_info.height - lastY, ebc_buf_info.width - x, ebc_buf_info.height - y, m_pressed_value, PEN_BLACK_COLOR, PEN_WIDTH,
+                          ACTION_UP, isEraserEnable, isStrokesEnable);
+    } else if (ROTATION == 270) {
+        sendWritingDataToJava(ebc_buf_info.height - lastY, lastX, ebc_buf_info.height - y, x, m_pressed_value, PEN_BLACK_COLOR, PEN_WIDTH,
+                          ACTION_UP, isEraserEnable, isStrokesEnable);
+    } else {
+        sendWritingDataToJava(lastX, lastY, x, y, m_pressed_value, PEN_BLACK_COLOR, PEN_WIDTH,
+		          ACTION_UP, isEraserEnable, isStrokesEnable);
+    }
 }
 
 void PaintWorker::Down()
@@ -641,8 +650,20 @@ void PaintWorker::Move(int x, int y)
     point.strokesEnable = isStrokesEnable;
     mPathList.push_back(point);*/
     //ALOGD("---point.penColor=%d \n", point.penColor);
-    sendWritingDataToJava(lastX, lastY, x, y, m_pressed_value, pen_color,
+
+    if (ROTATION == 90) {
+        sendWritingDataToJava(lastY, ebc_buf_info.width - lastX, y, ebc_buf_info.width - x, m_pressed_value, pen_color,
                           pen_width, ACTION_MOVE, isEraserEnable, isStrokesEnable);
+    } else if (ROTATION == 180) {
+        sendWritingDataToJava(ebc_buf_info.width - lastX, ebc_buf_info.height - lastY, ebc_buf_info.width - x, ebc_buf_info.height - y, m_pressed_value, pen_color,
+                          pen_width, ACTION_MOVE, isEraserEnable, isStrokesEnable);
+    } else if (ROTATION == 270) {
+        sendWritingDataToJava(ebc_buf_info.height - lastY, lastX, ebc_buf_info.height - y, x, m_pressed_value, pen_color,
+                          pen_width, ACTION_MOVE, isEraserEnable, isStrokesEnable);
+    } else {
+        sendWritingDataToJava(lastX, lastY, x, y, m_pressed_value, pen_color,
+                          pen_width, ACTION_MOVE, isEraserEnable, isStrokesEnable);
+    }
 }
 
 void PaintWorker::Out(int x, int y)
@@ -660,6 +681,17 @@ void PaintWorker::Out(int x, int y)
     point.strokesEnable = isStrokesEnable;
     mPathList.push_back(point);
     mNoteList.push_back(mPathList);*/
-    sendWritingDataToJava(lastX, lastY, x, y, m_pressed_value, PEN_BLACK_COLOR, PEN_WIDTH,
+    if (ROTATION == 90) {
+        sendWritingDataToJava(lastY, ebc_buf_info.width - lastX, y, ebc_buf_info.width - x, m_pressed_value, PEN_BLACK_COLOR, PEN_WIDTH,
                           ACTION_OUT, isEraserEnable, isStrokesEnable);
+    } else if (ROTATION == 180) {
+        sendWritingDataToJava(ebc_buf_info.width - lastX, ebc_buf_info.height - lastY, ebc_buf_info.width - x, ebc_buf_info.height - y, m_pressed_value, PEN_BLACK_COLOR, PEN_WIDTH,
+                          ACTION_OUT, isEraserEnable, isStrokesEnable);
+    } else if (ROTATION == 270) {
+        sendWritingDataToJava(ebc_buf_info.height - lastY, lastX, ebc_buf_info.height - y, x, m_pressed_value, PEN_BLACK_COLOR, PEN_WIDTH,
+                          ACTION_OUT, isEraserEnable, isStrokesEnable);
+    } else {
+        sendWritingDataToJava(lastX, lastY, x, y, m_pressed_value, PEN_BLACK_COLOR, PEN_WIDTH,
+                          ACTION_OUT, isEraserEnable, isStrokesEnable);
+    }
 }
