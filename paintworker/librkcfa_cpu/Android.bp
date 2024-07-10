@@ -1,0 +1,17 @@
+cc_prebuilt_library {
+    name: "librkcfa_cpu",
+    compile_multilib: "both",
+    multilib: {
+        lib64: {
+            srcs: ["lib64/librkcfa_cpu.so"],
+        },
+        lib32: {
+            srcs: ["lib/librkcfa_cpu.so"],
+        },
+    },
+    strip: {
+        none: true,
+    },
+    check_elf_files: false,
+    export_include_dirs: ["include"],
+}

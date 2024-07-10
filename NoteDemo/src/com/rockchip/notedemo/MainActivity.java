@@ -394,34 +394,32 @@ public class MainActivity extends Activity {
         mPenColorSp.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int pos, long id) {
-                switch (pos) {
-                    case 0:
-                        if(initFlag) {
+                if(initFlag) {
+                    switch (pos) {
+                        case 0:
                             mView.setPenColor(PointStruct.PEN_BLACK_COLOR);
                             mNativeJNI.native_set_pen_color(PointStruct.PEN_BLACK_COLOR);
-                        }
-                        break;
-                    /*case 1:
-                        mNativeJNI.native_clear();
-                        mView.setPenColor(PointStruct.PEN_BLUE_COLOR);
-                        mNativeJNI.native_set_pen_color(PointStruct.PEN_BLUE_COLOR);
-                        break;
-                    case 2:
-                        mNativeJNI.native_clear();
-                        mView.setPenColor(PointStruct.PEN_GREEN_COLOR);
-                        mNativeJNI.native_set_pen_color(PointStruct.PEN_GREEN_COLOR);
-                        break;
-                    case 3:
-                        mNativeJNI.native_clear();
-                        mView.setPenColor(PointStruct.PEN_RED_COLOR);
-                        mNativeJNI.native_set_pen_color(PointStruct.PEN_RED_COLOR);
-                        break;*/
-                    case 1:
-                        if(initFlag) {
+                            break;
+                        case 1:
+                            //mNativeJNI.native_clear();
+                            mView.setPenColor(PointStruct.PEN_BLUE_COLOR);
+                            mNativeJNI.native_set_pen_color(PointStruct.PEN_BLUE_COLOR);
+                            break;
+                        case 2:
+                            //mNativeJNI.native_clear();
+                            mView.setPenColor(PointStruct.PEN_GREEN_COLOR);
+                            mNativeJNI.native_set_pen_color(PointStruct.PEN_GREEN_COLOR);
+                            break;
+                        case 3:
+                            //mNativeJNI.native_clear();
+                            mView.setPenColor(PointStruct.PEN_RED_COLOR);
+                            mNativeJNI.native_set_pen_color(PointStruct.PEN_RED_COLOR);
+                            break;
+                        case 4:
                             mView.setPenColor(PointStruct.PEN_WHITE_COLOR);
                             mNativeJNI.native_set_pen_color(PointStruct.PEN_WHITE_COLOR);
-                        }
-                        break;
+                            break;
+                    }
                 }
             }
 

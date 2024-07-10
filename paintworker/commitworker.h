@@ -38,7 +38,21 @@
 #define ANDROID_COMMIT_WORKER_H_
 
 #include "worker.h"
+#include <unistd.h>
+#include <sys/mman.h>
+#include <cutils/properties.h>
+//open header
+#include <sys/types.h>
+#include <sys/stat.h>
+#include <fcntl.h>
+//map header
+#include <map>
+#include <time.h>
+#include <ui/Region.h>
+#include <utils/Log.h>
+#include <utils/Timers.h>
 #include <system/graphics.h>
+#include "rkcfa_api.h"
 
 using namespace android;
 
@@ -71,6 +85,12 @@ using namespace android;
 #define EBC_DISABLE_RESUME_COUNT	(0x700f)
 #define EBC_GET_BUF_FORMAT		(0x7010)
 #define EBC_DROP_PREV_BUFFER		(0x7011)
+#define EBC_GET_STATUS				(0x7012)
+#define EBC_SET_FB_BLANK				(0x7013)
+#define EBC_SET_FB_UNBLANK			(0x7014)
+#define EBC_ENABLE_REPAIR			(0x7015)
+#define EBC_DISABLE_REPAIR			(0x7016)
+#define EBC_GET_OSD_RGBA		(0x7017)
 
 /*
  * IMPORTANT: Those values is corresponding to android hardware program,
@@ -143,6 +163,7 @@ public:
     void IsOverlayEnable(bool isOverlayEnable);
     void setIsSendBuffer(bool isSendBuffer);
     void setIsSyncBitmap(bool isSyncBitmap);
+    int rgb888_to_color_eink_by_rkcfa(Rect *rect);
 protected:
     void Routine() override;
 
@@ -157,5 +178,13 @@ private:
     bool update_enable = false;
     int pen_width;
     int pen_color = 0;
+    int ebc_fd = -1;
+    void *rgba_buffer;
+    int rgba_fd;
+    int *gray16_buffer;
+    int gray16_fd = 0;
+
+    rkcfa_proc_params rkcfa_para;
+    rkcfa_context rkcfa_ctx = 0;
 };
 #endif

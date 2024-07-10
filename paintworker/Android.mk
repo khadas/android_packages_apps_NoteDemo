@@ -9,8 +9,6 @@ LOCAL_SRC_FILES:= \
 	main.cpp \
 	worker.cpp
 
-#rgb888_to_gray_256_neon.s \
-
 LOCAL_SHARED_LIBRARIES := \
 	libjpeg \
 	libpng \
@@ -21,7 +19,8 @@ LOCAL_SHARED_LIBRARIES := \
 	libui \
 	libskia \
 	libgui \
-	liblog
+	liblog \
+	librkcfa_cpu
 
 LOCAL_C_INCLUDES := \
 	system/core/include/utils \

@@ -35,29 +35,13 @@
  */
 
 #include <commitworker.h>
-#include <unistd.h>
-#include <sys/mman.h>
-#include <cutils/properties.h>
-//open header
-#include <sys/types.h>
-#include <sys/stat.h>
-#include <fcntl.h>
-//map header
-#include <map>
-#include <time.h>
-#include <ui/Region.h>
-#include <utils/Log.h>
-#include <utils/Timers.h>
 #include <paintworker.h>
 
 using namespace android;
 
 //static pthread_mutex_t win_info_lock;
-static int ebc_fd = -1;
 static bool mIsSendBuffer = false;
 static bool mIsSyncBitmap = false;
-static void *rgba_buffer;
-static int *gray16_buffer;
 
 #define RGB888_AVG_RGB(r1, r2, r, g, b)    do { \
 	uint32_t s1 = (r1[0]) & 0x00F0F0F0; \
@@ -146,6 +130,30 @@ void Rgb888_to_color_eink2(char *dst, int *src, int fb_height, int fb_width, int
         dst += vir_width;
         src += (vir_width<<1);
     }
+}
+
+int CommitWorker::rgb888_to_color_eink_by_rkcfa(Rect *rect)
+{
+	int ret;
+
+	rkcfa_para.pSrcBuffer = (unsigned char *)rgba_buffer;
+	rkcfa_para.pDstBuffer = (unsigned char *)gray16_buffer;
+	rkcfa_para.nPrevWidStride = ebc_buf_info.width;
+	rkcfa_para.nPrevHgtStride = ebc_buf_info.height;
+	rkcfa_para.eAlgoType = RKCFA_TYPE_A2;  // CFA algorithm type
+	rkcfa_para.sRoiInfo.bEnableRoi = 1;
+	rkcfa_para.sRoiInfo.x = rect->left;
+	rkcfa_para.sRoiInfo.y = rect->top;
+	rkcfa_para.sRoiInfo.w = rect->right - rect->left;
+	rkcfa_para.sRoiInfo.h = rect->bottom - rect->top;
+    dump();
+	ret = rkcfa_proc(rkcfa_ctx, &rkcfa_para);
+	if (ret) {
+		ALOGE("%s: rkcfa_proc failed!!!!", __FUNCTION__);
+		return ret;
+	}
+
+	return 0;
 }
 
 void Luma8bit_to_8bit_bw(short int *src, short int *dst, int w)
@@ -249,45 +257,46 @@ CommitWorker::~CommitWorker()
     ALOGE("~CommitWorker");
     fprintf(stderr, "~CommitWorker() \n");
     //apk完全退出时，可能需要销毁
-    if(ioctl(ebc_fd, EBC_DISABLE_OVERLAY, NULL) != 0) {
+    if (ioctl(ebc_fd, EBC_DISABLE_OVERLAY, NULL) != 0) {
         ALOGE("DISABLE_EBC_OVERLAY failed\n");
     }
-    if(ebc_fd > 0) {
+    if (ebc_fd > 0) {
         close(ebc_fd);
     }
-    if(ebc_buffer_base != NULL) {
-        munmap(ebc_buffer_base, EINK_FB_SIZE * 5);
+    if (ebc_buffer_base != NULL) {
+        munmap(ebc_buffer_base, EINK_FB_SIZE * 9);
         ebc_buffer_base = NULL;
     }
-    if(rgba_buffer != NULL) {
+    if (rgba_buffer != NULL) {
         rgba_buffer = NULL;
     }
+    rkcfa_deinit(&rkcfa_ctx);
 }
 
 int CommitWorker::Init()
 {
     struct ebc_buf_info_t buf_info;
 
-    ebc_fd = open("/dev/ebc", O_RDWR,0);
+    ebc_fd = open("/dev/ebc", O_RDWR, 0);
     if (ebc_fd < 0) {
         ALOGE("open /dev/ebc failed\n");
     }
 
-    if(ioctl(ebc_fd, EBC_GET_BUFFER_INFO,&ebc_buf_info)!=0) {
+    if (ioctl(ebc_fd, EBC_GET_BUFFER_INFO, &ebc_buf_info) != 0) {
         ALOGE("GET_EBC_BUFFER failed\n");
     }
 
-    if(ioctl(ebc_fd, EBC_GET_BUF_FORMAT, &ebc_buf_format)!=0){
+    if (ioctl(ebc_fd, EBC_GET_BUF_FORMAT, &ebc_buf_format) != 0){
         ALOGE("EBC_GET_BUF_FORMAT failed\n");
     }
 
-    ebc_buffer_base = mmap(0, EINK_FB_SIZE * 5, PROT_READ|PROT_WRITE, MAP_SHARED, ebc_fd, 0);
+    ebc_buffer_base = mmap(0, EINK_FB_SIZE * 9, PROT_READ | PROT_WRITE, MAP_SHARED, ebc_fd, 0);
     if (ebc_buffer_base == MAP_FAILED) {
         ALOGE("Error mapping the ebc buffer (%s)\n", strerror(errno));
     }
 
     unsigned long vaddr_real = intptr_t(ebc_buffer_base);
-    if(ioctl(ebc_fd, EBC_GET_OSD_BUFFER, &buf_info)!=0) {
+    if (ioctl(ebc_fd, EBC_GET_OSD_BUFFER, &buf_info) != 0) {
         ALOGE("EBC_GET_OSD_BUFFER failed\n");
     }
     gray16_buffer = (int *)(vaddr_real + buf_info.offset);
@@ -296,11 +305,52 @@ int CommitWorker::Init()
     else
         memset(gray16_buffer, 0xff, ebc_buf_info.width * ebc_buf_info.height);
     ALOGD("width:%d,height:%d", ebc_buf_info.width, ebc_buf_info.height);
-    if(ioctl(ebc_fd, EBC_ENABLE_OVERLAY, NULL) != 0) {
+    if (ioctl(ebc_fd, EBC_ENABLE_OVERLAY, NULL) != 0) {
         ALOGE("ENABLE_EBC_OVERLAY failed\n");
     }
 
     //pthread_mutex_init(&win_info_lock, NULL);
+
+	//init rkcfa
+	int ret = rkcfa_init(&rkcfa_ctx, RKCFA_FLAG_MANUL_PREV_FRAME_INFO);
+	if (ret) {
+		ALOGE("rkcfa_init error, ret = %d\n", ret);
+		return -1;
+	}
+
+	memset(&rkcfa_para, 0, sizeof(rkcfa_para));
+
+	if (ebc_buf_info.panel_color) {
+		rkcfa_para.ePlatform = (rkcfa_platform)ebc_buf_info.panel_color;  // target hardware platform
+		rkcfa_para.eAlgoType = RKCFA_TYPE_DEFAULT;  // CFA algorithm type
+		rkcfa_para.eImgFormat = RKCFA_FMT_RGBA8888;  // input image format, one of the RGB family
+		rkcfa_para.nImgWid = ebc_buf_info.width;  // unit: pixel
+		rkcfa_para.nImgHgt = ebc_buf_info.height;  // unit: pixel
+		rkcfa_para.nSrcWidStride = ebc_buf_info.width * 4;  // unit: byte,  x4 for RGBA8888 buffer
+		rkcfa_para.nSrcHgtStride = ebc_buf_info.height;  // unit: pixel, no padding on the input buffer in this case
+		rkcfa_para.nDstWidStride = ebc_buf_info.width * 1;  // unit: byte,  x1 for gray buffer
+		rkcfa_para.nDstHgtStride = ebc_buf_info.height;  // unit: pixel, no padding on the output buffer in this case
+		rkcfa_para.bDither = 0;  // with dither ON or OFF
+		rkcfa_para.nColorDepth = 64;  // color depth,     range: [0, 128], default: 64
+		rkcfa_para.nContrastGain = 64;  // contrast gain,   range: [0, 128], default: 64
+		rkcfa_para.nSaturationGain = 64;  // saturation gain, range: [0, 128], default: 64
+		rkcfa_para.nLuminanceGain = 64;  // luminance gain,  range: [0, 128], default: 64
+	} else {
+		rkcfa_para.ePlatform = RKCFA_PLAT_COMMON;  // target hardware platform
+		rkcfa_para.eAlgoType = RKCFA_TYPE_A2;  // CFA algorithm type
+		rkcfa_para.eImgFormat = RKCFA_FMT_GRAY;  // input image format, one of the RGB family
+		rkcfa_para.nImgWid = ebc_buf_info.width;  // unit: pixel
+		rkcfa_para.nImgHgt = ebc_buf_info.height;  // unit: pixel
+		rkcfa_para.nSrcWidStride = ebc_buf_info.width * 1;  // unit: byte,  x4 for RGBA8888 buffer
+		rkcfa_para.nSrcHgtStride = ebc_buf_info.height;  // unit: pixel, no padding on the input buffer in this case
+		rkcfa_para.nDstWidStride = ebc_buf_info.width * 1;  // unit: byte,  x1 for gray buffer
+		rkcfa_para.nDstHgtStride = ebc_buf_info.height;  // unit: pixel, no padding on the output buffer in this case
+		rkcfa_para.bDither = 0;  // with dither ON or OFF
+		rkcfa_para.nColorDepth = 64;  // color depth,     range: [0, 128], default: 64
+		rkcfa_para.nContrastGain = 64;  // contrast gain,   range: [0, 128], default: 64
+		rkcfa_para.nSaturationGain = 64;  // saturation gain, range: [0, 128], default: 64
+		rkcfa_para.nLuminanceGain = 64;  // luminance gain,  range: [0, 128], default: 64
+	}
 
     update_enable = false;
     return InitWorker();
@@ -319,7 +369,7 @@ void CommitWorker::setPenWidth(int width)
 void CommitWorker::setPenColor(int color)
 {
     pen_color = color;
-    ALOGE("lyx:----------pen_color = %d\n", pen_color);
+    ALOGE("pen_color = %d\n", pen_color);
 }
 
 void CommitWorker::set_point_info(int x, int y)
@@ -375,7 +425,6 @@ void CommitWorker::init_draw_win_info(int x1, int y1, int x2, int y2)
 void CommitWorker::drawBuf(void)
 {
         struct ebc_buf_info_t buf_info;
-        //nsecs_t start = systemTime(SYSTEM_TIME_MONOTONIC);
 
         buf_info.win_x1 = win_info.left - pen_width >= 0 ? win_info.left - pen_width : 0;
         buf_info.win_y1 = win_info.top - pen_width >= 0 ? win_info.top - pen_width : 0;
@@ -388,17 +437,17 @@ void CommitWorker::drawBuf(void)
         Region region = Region(rect);
         buf_info.epd_mode = EPD_OVERLAY;
 
-        if (ebc_buf_info.panel_color == 2)
-            Rgb888_to_color_eink2((char *)gray16_buffer, (int *)rgba_buffer, ebc_buf_info.height, ebc_buf_info.width, ebc_buf_info.width, &rect);
-        else
-            gray256_to_gray2_fix((uint8_t *)(gray16_buffer), (uint8_t *)rgba_buffer, ebc_buf_info.height, ebc_buf_info.width,ebc_buf_info.width,region,pen_color, ebc_buf_format);
+        nsecs_t start = systemTime(SYSTEM_TIME_MONOTONIC);
+        rgb888_to_color_eink_by_rkcfa(&rect);
+        nsecs_t end = systemTime(SYSTEM_TIME_MONOTONIC);
+        if (((end - start) * 0.000001f) > 2) {
+            ALOGD("---zc latency test:buf transfer,time=%0.3fms\n", (end - start) * 0.000001f);
+        }
 
-        if(ioctl(ebc_fd, EBC_SEND_OSD_BUFFER,&buf_info)!=0) {
+        if(ioctl(ebc_fd, EBC_SEND_OSD_BUFFER,&buf_info) != 0) {
             fprintf(stderr,"SET_EBC_SEND_BUFFER failed\n");
             return;
         }
-        //nsecs_t end = systemTime(SYSTEM_TIME_MONOTONIC);
-        //ALOGD("latency test:buf transfer,time=%0.3fms\n", (end - start) * 0.000001f);
         return;
 
 }
@@ -423,7 +472,6 @@ void CommitWorker::Routine()
         }
 
         struct ebc_buf_info_t buf_info;
-        //nsecs_t start = systemTime(SYSTEM_TIME_MONOTONIC);
         //pthread_mutex_lock(&win_info_lock);
         buf_info.win_x1 = win_info.left - pen_width >= 0 ? win_info.left - pen_width : 0;
         buf_info.win_y1 = win_info.top - pen_width >= 0 ? win_info.top - pen_width : 0;
@@ -437,17 +485,17 @@ void CommitWorker::Routine()
         Region region = Region(rect);
         buf_info.epd_mode = EPD_OVERLAY;
 
-        if (ebc_buf_info.panel_color == 2)
-            Rgb888_to_color_eink2((char *)gray16_buffer, (int *)rgba_buffer, ebc_buf_info.height, ebc_buf_info.width, ebc_buf_info.width, &rect);
-        else
-            gray256_to_gray2_fix((uint8_t *)(gray16_buffer), (uint8_t *)rgba_buffer, ebc_buf_info.height, ebc_buf_info.width,ebc_buf_info.width,region,pen_color,ebc_buf_format);
+        nsecs_t start = systemTime(SYSTEM_TIME_MONOTONIC);
+        rgb888_to_color_eink_by_rkcfa(&rect);
+        /*nsecs_t end = systemTime(SYSTEM_TIME_MONOTONIC);
+        if (((end - start) * 0.000001f) > 2) {
+            ALOGD("latency test:buf transfer,time=%0.3fms\n", (end - start) * 0.000001f);
+        }*/
 
         if(ioctl(ebc_fd, EBC_SEND_OSD_BUFFER,&buf_info)!=0) {
             fprintf(stderr,"SET_EBC_SEND_BUFFER failed\n");
             return;
         }
-        //nsecs_t end = systemTime(SYSTEM_TIME_MONOTONIC);
-        //ALOGD("latency test: buf transfer, time=%0.3fms", (end - start) * 0.000001f);
         return;
     } else {
         int ret = Unlock();
@@ -461,9 +509,9 @@ void CommitWorker::Routine()
 
 void CommitWorker::clearScreen()
 {
-    ALOGD("---zc---clearScreen");
+    ALOGD("clearScreen");
 
-    if (ebc_buf_info.panel_color == 2)
+    if (ebc_buf_info.panel_color)
         memset(rgba_buffer, 0xff, ebc_buf_info.height * ebc_buf_info.width * 4);
     else
         memset(rgba_buffer, 0xff, ebc_buf_info.height * ebc_buf_info.width);
@@ -471,7 +519,7 @@ void CommitWorker::clearScreen()
     if (ebc_buf_format == EBC_Y4)
         memset(gray16_buffer, 0xff, ebc_buf_info.width * ebc_buf_info.height >> 1);
     else
-        memset(gray16_buffer, 0xff, ebc_buf_info.width * ebc_buf_info.height);
+        memset(gray16_buffer, 0xf0, ebc_buf_info.width * ebc_buf_info.height);
 
     struct ebc_buf_info_t buf_info;
 
@@ -482,7 +530,7 @@ void CommitWorker::clearScreen()
     buf_info.win_x2 = ebc_buf_info.width;
     buf_info.epd_mode = EPD_OVERLAY;
 
-    if(ioctl(ebc_fd, EBC_SEND_OSD_BUFFER,&buf_info) != 0) {
+    if (ioctl(ebc_fd, EBC_SEND_OSD_BUFFER, &buf_info) != 0) {
         fprintf(stderr,"SET_EBC_SEND_BUFFER failed\n");
         return;
     }
@@ -493,27 +541,32 @@ void CommitWorker::dump(void)
 {
     ALOGD("dump");
     char value[PROPERTY_VALUE_MAX];
-    char data_name[] = "/data/dump/1.bin";
-    char data_name_1[] = "/data/dump/2.bin";
-    //sprintf(data_name,"/data/dump/gray8bit_%d_%d.bin", ebc_buf_info.width, ebc_buf_info.height);
-    FILE *file = fopen(data_name, "wb");
-    if(NULL == rgba_buffer)
-        ALOGD("NULL == rgba_buffer");
-    if (file) {
-        if (ebc_buf_info.panel_color == 2)
-            fwrite(rgba_buffer, ebc_buf_info.height * ebc_buf_info.width * 4, 1, file);
-        else
-            fwrite(rgba_buffer, ebc_buf_info.height * ebc_buf_info.width, 1, file);
-        fclose(file);
-    }
-    ////sprintf(data_name,"/data/dump/gray4bit_%d_%d.bin", ebc_buf_info.width, ebc_buf_info.height);
-    file = fopen(data_name_1, "wb+");
-    if (file) {
-        if (ebc_buf_format == EBC_Y4)
-            fwrite(gray16_buffer, ebc_buf_info.height * ebc_buf_info.width >> 1, 1, file);
-        else
-            fwrite(gray16_buffer, ebc_buf_info.height * ebc_buf_info.width, 1, file);
-        fclose(file);
+    char data_name[128];
+    static int DumpSurfaceCount = 0;
+
+    property_get("sys.note.dump", value, "0");
+    if (atoi(value)) {
+        sprintf(data_name, "/data/dump/rgba_%d_%d_%d.bin", ebc_buf_info.width, ebc_buf_info.height, DumpSurfaceCount);
+        FILE *file = fopen(data_name, "wb");
+        if(NULL == rgba_buffer)
+            ALOGD("NULL == rgba_buffer");
+        if (file) {
+            if (ebc_buf_info.panel_color)
+                fwrite(rgba_buffer, ebc_buf_info.height * ebc_buf_info.width * 4, 1, file);
+            else
+                fwrite(rgba_buffer, ebc_buf_info.height * ebc_buf_info.width, 1, file);
+            fclose(file);
+        }
+        sprintf(data_name, "/data/dump/gray_%d_%d_%d.bin", ebc_buf_info.width, ebc_buf_info.height, DumpSurfaceCount);
+        file = fopen(data_name, "wb+");
+        if (file) {
+            if (ebc_buf_format == EBC_Y4)
+                fwrite(gray16_buffer, ebc_buf_info.height * ebc_buf_info.width >> 1, 1, file);
+            else
+                fwrite(gray16_buffer, ebc_buf_info.height * ebc_buf_info.width, 1, file);
+            fclose(file);
+        }
+	DumpSurfaceCount++;
     }
 }
 

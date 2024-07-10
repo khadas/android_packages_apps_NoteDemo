@@ -128,13 +128,13 @@ PaintWorker::~PaintWorker()
 int PaintWorker::Init(int left, int top, int right, int bottom, bool isFilterFixedArea, int x1, int y1, int x2, int y2)
 {
 
-    ALOGD("---zc---Init left:%d,top:%d,right:%d,bottom:%d", left, top, right, bottom);
+    ALOGD("Init left:%d,top:%d,right:%d,bottom:%d", left, top, right, bottom);
     pen_width = 4;
     //画笔
     mPaint.setARGB(255, 0, 0, 0);
     mPaint.setStyle(SkPaint::kStroke_Style);
-    //mPaint.setAntiAlias(true);
-    //mPaint.setDither(true);
+    mPaint.setAntiAlias(true);
+    mPaint.setDither(true);
     mPaint.setStrokeWidth(PEN_WIDTH);
     mPaint.setStrokeCap(SkPaint::kRound_Cap);
     mPaint.setStrokeJoin(SkPaint::kRound_Join);
@@ -160,14 +160,14 @@ int PaintWorker::Init(int left, int top, int right, int bottom, bool isFilterFix
     if(ioctl(fd, EBC_GET_BUFFER_INFO,&ebc_buf_info)!=0) {
         ALOGE("GET_EBC_BUFFER failed\n");
     }
-    if (ebc_buf_info.panel_color == 2) {
+    if (ebc_buf_info.panel_color) {
         rgba_buffer = (void *)malloc(ebc_buf_info.width * ebc_buf_info.height * 4);
-        memset(rgba_buffer,0xff,ebc_buf_info.width * ebc_buf_info.height * 4);
+        memset(rgba_buffer, 0xff, ebc_buf_info.width * ebc_buf_info.height * 4);
         bitmap.allocN32Pixels(ebc_buf_info.width, ebc_buf_info.height);
         bitmap.setPixels((void *)rgba_buffer);
     } else {
         rgba_buffer = (void *)malloc(ebc_buf_info.width * ebc_buf_info.height);
-        memset(rgba_buffer,0xff,ebc_buf_info.width * ebc_buf_info.height);
+        memset(rgba_buffer, 0xff, ebc_buf_info.width * ebc_buf_info.height);
         SkImageInfo info;
         info = SkImageInfo::Make(ebc_buf_info.width, ebc_buf_info.height, kGray_8_SkColorType,  kOpaque_SkAlphaType); //
         bitmap.installPixels(info, (void *)rgba_buffer, ebc_buf_info.width);
@@ -181,7 +181,7 @@ int PaintWorker::Init(int left, int top, int right, int bottom, bool isFilterFix
     commitWorker.setPenWidth(PEN_WIDTH);
     canvas = new SkCanvas(bitmap);
     if(NULL != canvas )
-        ALOGD("---canvas exist\n");
+        ALOGD("canvas exist\n");
     if (ROTATION == 90 || ROTATION == 270) {
         //左上角坐标
         win_x1 = top;
@@ -619,7 +619,7 @@ void PaintWorker::Down()
 
 void PaintWorker::Move(int x, int y)
 {
-    //ALOGD("---move--- x:%d,y:%d", x, y);
+    //ALOGD("---zc move--- x:%d,y:%d", x, y);
     //PointStruct point;
     if(isStrokesEnable) {
         int penWidth = 4;
@@ -637,6 +637,7 @@ void PaintWorker::Move(int x, int y)
     commitWorker.setPenWidth(pen_width);
     mPaint.setStrokeWidth(pen_width);
     canvas->drawLine(lastX, lastY, x, y, mPaint);
+    //ALOGD("---zc drawLine done");
     commitWorker.set_win_info(x, y);
     if (x != lastX || y != lastY)
         commitWorker.drawBuf();

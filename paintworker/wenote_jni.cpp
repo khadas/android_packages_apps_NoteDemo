@@ -74,7 +74,6 @@ static jmethodID m_method_forceupdatejava;
 
 static int m_pen_mode = -1;
 
-Point point[4];
 static PaintWorker *paintWorker;
 static CommitWorker *commitWorker;
 
@@ -208,6 +207,8 @@ JNIEXPORT jint JNICALL native_exit(JNIEnv * env, jobject thiz)
     paintWorker->ExitPaintWorker();
     delete paintWorker;
     paintWorker = NULL;
+    delete commitWorker;
+    commitWorker = NULL;
     return JNI_OK;
 }
 
@@ -611,6 +612,7 @@ void initPainter(int left, int top, int right, int bottom, bool isFilterFixedAre
     //初始化 PaintWorker 线程类
     paintWorker = new PaintWorker();
     paintWorker->Init(left, top, right, bottom, isFilterFixedArea, filter_x1, filter_y1, filter_x2, filter_y2);
+    commitWorker = new CommitWorker();
     setJavaUIMode(0);
 }
 
