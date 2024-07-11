@@ -270,7 +270,7 @@ CommitWorker::~CommitWorker()
     if (rgba_buffer != NULL) {
         rgba_buffer = NULL;
     }
-    rkcfa_deinit(&rkcfa_ctx);
+    rkcfa_deinit(rkcfa_ctx);
 }
 
 int CommitWorker::Init()
