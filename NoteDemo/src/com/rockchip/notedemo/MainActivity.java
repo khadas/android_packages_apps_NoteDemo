@@ -150,7 +150,6 @@ public class MainActivity extends Activity {
                     e.printStackTrace();
                 }
             }
-            mNativeJNI.native_is_overlay_enable(true);
             mNativeJNI.native_is_handwriting_enable(true);
             if(NoteView.isEraserEnable) {
                 mNativeJNI.native_clear();
@@ -504,7 +503,9 @@ public class MainActivity extends Activity {
         Log.d(TAG, "Flash test : +++++++ onPause()");
         if(initFlag) {
             mNativeJNI.native_is_handwriting_enable(false);
-            mNativeJNI.native_is_overlay_enable(false);
+            mNativeJNI.native_exit();
+            mView.clear();
+            initFlag = false;
         }
         super.onPause();
     }
@@ -517,25 +518,9 @@ public class MainActivity extends Activity {
             mHandler.removeCallbacks(mInitRunnable);
             mHandler = null;
         }
-        if(initFlag) {
-            mNativeJNI.native_exit();
-            mView.clear();
-            unregisterReceiver(mBatInfoReceiver);
-            initFlag = false;
-        }
+        unregisterReceiver(mBatInfoReceiver);
         mView.destoryView();
         super.onDestroy();
-    }
-
-    @Override
-    public boolean onKeyDown(int keyCode, KeyEvent event) {
-        Log.d(TAG, "keyCode: " + keyCode);
-        if (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN || keyCode == KeyEvent.KEYCODE_UNKNOWN) {
-            if(initFlag) {
-                mNativeJNI.native_is_overlay_enable(false);
-            }
-        }
-        return super.onKeyDown(keyCode, event);
     }
 
     public static String getProperty(String key, String defaultValue) {

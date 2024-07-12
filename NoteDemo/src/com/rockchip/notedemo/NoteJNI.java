@@ -32,7 +32,6 @@ public class NoteJNI {
     public native int native_eraser(boolean isEraserEnable);
     public native int native_is_handwriting_enable(boolean isHangdWritingEnable);
     public native int native_recovery(int left, int top, int right, int bottom);
-    public native int native_is_overlay_enable(boolean isOverlayEnable);
     public native int native_strokes(boolean isStrokesEnable);
     public native int native_dump();
     public native int native_test_draw(boolean isTest);

@@ -257,9 +257,7 @@ CommitWorker::~CommitWorker()
     ALOGE("~CommitWorker");
     fprintf(stderr, "~CommitWorker() \n");
     //apk完全退出时，可能需要销毁
-    if (ioctl(ebc_fd, EBC_DISABLE_OVERLAY, NULL) != 0) {
-        ALOGE("DISABLE_EBC_OVERLAY failed\n");
-    }
+    setOverlayEnable(false);
     if (ebc_fd > 0) {
         close(ebc_fd);
     }
@@ -305,9 +303,7 @@ int CommitWorker::Init()
     else
         memset(gray16_buffer, 0xff, ebc_buf_info.width * ebc_buf_info.height);
     ALOGD("width:%d,height:%d", ebc_buf_info.width, ebc_buf_info.height);
-    if (ioctl(ebc_fd, EBC_ENABLE_OVERLAY, NULL) != 0) {
-        ALOGE("ENABLE_EBC_OVERLAY failed\n");
-    }
+    setOverlayEnable(true);
 
     //pthread_mutex_init(&win_info_lock, NULL);
 
@@ -570,17 +566,15 @@ void CommitWorker::dump(void)
     }
 }
 
-void CommitWorker::IsOverlayEnable(bool isOverlayEnable)
+void CommitWorker::setOverlayEnable(bool isOverlayEnable)
 {
     if(isOverlayEnable) {
-        //ALOGD("true \n");
         if(ioctl(ebc_fd, EBC_ENABLE_OVERLAY, NULL) != 0) {
-            ALOGE("ENABLE_EBC_OVERLAY failed\n");
+            ALOGE("setOverlayEnable true failed\n");
         }
     } else {
-        //ALOGD("false \n");
         if(ioctl(ebc_fd, EBC_DISABLE_OVERLAY, NULL) != 0) {
-            ALOGE("DISABLE_EBC_OVERLAY failed\n");
+            ALOGE("setOverlayEnable false failed\n");
         }
     }
 }

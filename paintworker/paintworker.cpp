@@ -613,7 +613,6 @@ void PaintWorker::Up(int x, int y)
 void PaintWorker::Down()
 {
     //ALOGD("---down--- x:%d,y:%d", x, y);
-    commitWorker.IsOverlayEnable(true);
     isDown = true;
 }
 

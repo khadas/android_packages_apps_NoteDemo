@@ -160,7 +160,7 @@ public:
     void drawBuf(void);
     void clearScreen();
     void dump(void);
-    void IsOverlayEnable(bool isOverlayEnable);
+    void setOverlayEnable(bool isOverlayEnable);
     void setIsSendBuffer(bool isSendBuffer);
     void setIsSyncBitmap(bool isSyncBitmap);
     int rgb888_to_color_eink_by_rkcfa(Rect *rect);

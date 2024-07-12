@@ -207,8 +207,6 @@ JNIEXPORT jint JNICALL native_exit(JNIEnv * env, jobject thiz)
     paintWorker->ExitPaintWorker();
     delete paintWorker;
     paintWorker = NULL;
-    delete commitWorker;
-    commitWorker = NULL;
     return JNI_OK;
 }
 
@@ -253,13 +251,6 @@ JNIEXPORT jint JNICALL native_recovery(JNIEnv * env, jobject thiz, jint left, ji
 {
     LOGD("Flash test : +++++++++++++ native_recovery()");
     paintWorker->ShowDrawPoint(left, top, right, bottom);
-    return JNI_OK;
-}
-
-JNIEXPORT jint JNICALL native_is_overlay_enable(JNIEnv * env, jobject thiz, jboolean isOverlayEnable)
-{
-    LOGD("Flash test : +++++++++++++ native_is_overlay_enable()");
-    commitWorker->IsOverlayEnable(isOverlayEnable);
     return JNI_OK;
 }
 
@@ -397,7 +388,6 @@ static JNINativeMethod gMethods[] = {
     { "native_eraser",      "(Z)I",  (void*) native_eraser },
     { "native_is_handwriting_enable",      "(Z)I",  (void*) native_is_handwriting_enable },
     { "native_recovery",      "(IIII)I",  (void*) native_recovery },
-    { "native_is_overlay_enable",      "(Z)I",  (void*) native_is_overlay_enable },
     { "native_strokes",      "(Z)I",  (void*) native_strokes },
     { "native_show_draw_point",      "(IIII)I",  (void*) native_show_draw_point },
     { "native_dump",      "()I",  (void*) native_dump },
@@ -612,7 +602,6 @@ void initPainter(int left, int top, int right, int bottom, bool isFilterFixedAre
     //初始化 PaintWorker 线程类
     paintWorker = new PaintWorker();
     paintWorker->Init(left, top, right, bottom, isFilterFixedArea, filter_x1, filter_y1, filter_x2, filter_y2);
-    commitWorker = new CommitWorker();
     setJavaUIMode(0);
 }
 

@@ -66,7 +66,6 @@ public class NoteView extends View {
     public static int mViewWidth;
     public static int mViewHeight;
     private static Timer mTimer;
-    public static boolean isChangeOverlay = false;
     public static boolean isEraserEnable = false;
     public static boolean isStrokesEnable = false;
     public static boolean isRecoveryEnable = false;
@@ -105,10 +104,6 @@ public class NoteView extends View {
         Log.d(TAG, "onDraw: ");
         if(mBitmap != null) {
             canvas.drawBitmap(mBitmap, 0, 0, null);
-            if (isChangeOverlay && MainActivity.initFlag) {
-                mNativeJNI.native_is_overlay_enable(false);
-                isChangeOverlay = false;
-            }
         }
     }
 
@@ -117,7 +112,6 @@ public class NoteView extends View {
         Log.d(TAG, "hasFocus: " + hasFocus);
         if(!hasFocus) {
             if(!isEraserEnable) {
-                isChangeOverlay = true;
                 postInvalidate();
             }
             if(MainActivity.initFlag) {
