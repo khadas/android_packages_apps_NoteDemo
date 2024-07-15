@@ -146,6 +146,7 @@ int CommitWorker::rgb888_to_color_eink_by_rkcfa(Rect *rect)
 	rkcfa_para.sRoiInfo.y = rect->top;
 	rkcfa_para.sRoiInfo.w = rect->right - rect->left;
 	rkcfa_para.sRoiInfo.h = rect->bottom - rect->top;
+    rkcfa_para.bForceRunWithCpu = 1;
     dump();
 	ret = rkcfa_proc(rkcfa_ctx, &rkcfa_para);
 	if (ret) {
@@ -331,6 +332,7 @@ int CommitWorker::Init()
 		rkcfa_para.nContrastGain = 64;  // contrast gain,   range: [0, 128], default: 64
 		rkcfa_para.nSaturationGain = 64;  // saturation gain, range: [0, 128], default: 64
 		rkcfa_para.nLuminanceGain = 64;  // luminance gain,  range: [0, 128], default: 64
+        rkcfa_para.bForceRunWithCpu = 1;
 	} else {
 		rkcfa_para.ePlatform = RKCFA_PLAT_COMMON;  // target hardware platform
 		rkcfa_para.eAlgoType = RKCFA_TYPE_A2;  // CFA algorithm type
@@ -346,6 +348,7 @@ int CommitWorker::Init()
 		rkcfa_para.nContrastGain = 64;  // contrast gain,   range: [0, 128], default: 64
 		rkcfa_para.nSaturationGain = 64;  // saturation gain, range: [0, 128], default: 64
 		rkcfa_para.nLuminanceGain = 64;  // luminance gain,  range: [0, 128], default: 64
+        rkcfa_para.bForceRunWithCpu = 1;
 	}
 
     update_enable = false;

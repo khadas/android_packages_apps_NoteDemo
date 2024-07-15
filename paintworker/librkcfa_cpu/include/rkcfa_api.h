@@ -16,7 +16,7 @@
 //
 //////////////////////////////////////////////////////////////////////////
 //
-// Last update on 2024-06-17 for SDK version v0.5.1
+// Last update on 2024-07-16 for SDK version v0.5.2
 
 #ifndef _RKCFA_API_H_
 #define _RKCFA_API_H_
@@ -63,13 +63,13 @@ typedef enum _rkcfa_type
 /* the input image format */
 typedef enum _rkcfa_img_fmt {
     RKCFA_FMT_RGBA8888 = 0,     /* [31:0] A:B:G:R 8:8:8:8 */
-    RKCFA_FMT_BGRA8888 = 1,     /* [31:0] A:R:G:B 8:8:8:8 */
-    RKCFA_FMT_ARGB8888 = 2,     /* [31:0] B:G:R:A 8:8:8:8 */
-    RKCFA_FMT_ABGR8888 = 3,     /* [31:0] R:G:B:A 8:8:8:8 */
+    RKCFA_FMT_BGRA8888 = 1,     /* [31:0] A:R:G:B 8:8:8:8 */ /* reserved */
+    RKCFA_FMT_ARGB8888 = 2,     /* [31:0] B:G:R:A 8:8:8:8 */ /* reserved */
+    RKCFA_FMT_ABGR8888 = 3,     /* [31:0] R:G:B:A 8:8:8:8 */ /* reserved */
     RKCFA_FMT_RGB888   = 4,     /* [23:0] B:G:R 8:8:8 */
-    RKCFA_FMT_BGR888   = 5,     /* [23:0] R:G:B 8:8:8 */
-    RKCFA_FMT_RGB565   = 6,     /* [15:0] R:G:B 5:6:5 (MSB order) */
-    RKCFA_FMT_BGR565   = 7,     /* [15:0] B:G:R 5:6:5 (MSB order) */
+    RKCFA_FMT_BGR888   = 5,     /* [23:0] R:G:B 8:8:8 */ /* reserved */
+    RKCFA_FMT_RGB565   = 6,     /* [15:0] R:G:B 5:6:5 (MSB order) */ /* reserved */
+    RKCFA_FMT_BGR565   = 7,     /* [15:0] B:G:R 5:6:5 (MSB order) */ /* reserved */
     // RESERVED_TYPE_8 = 8,     /* reserved */
     // RESERVED_TYPE_9 = 9,     /* reserved */
     RKCFA_FMT_GRAY     = 10,    /* 8bit grayscale */
@@ -110,7 +110,7 @@ typedef struct _rkcfa_proc_params
     rkcfa_platform  ePlatform;      // target hardware platform
     rkcfa_type      eAlgoType;      // CFA algorithm type
     rkcfa_img_fmt   eImgFormat;     // input image format, one of the RGB family
-    uint32_t        bDither;        // with dither ON or OFF
+    uint32_t        bDither;        // with dither ON or OFF, only valid when rkcfa_type is DEFAULT or REGAL
     uint32_t        nColorDepth;    // color depth,     range: [0, 128], default: 64
     uint32_t        nContrastGain;  // contrast gain,   range: [0, 128], default: 64
     uint32_t        nSaturationGain;// saturation gain, range: [0, 128], default: 64
@@ -125,9 +125,10 @@ typedef struct _rkcfa_proc_params
     uint32_t        nPrevFrameIdx;  // the previous frame index
 
     // ROI info
-    rkcfa_roi       sRoiInfo;       // the ROI info
+    rkcfa_roi       sRoiInfo;           // the ROI info
+    uint32_t        bForceRunWithCpu;   // flag to force run with CPU (please enbale this flag when the ROI area is small)
 
-    uint32_t        aReserved[8];   // reserved data, for future use
+    uint32_t        aReserved[8];       // reserved data, for future use
 } rkcfa_proc_params;
 
 /**
