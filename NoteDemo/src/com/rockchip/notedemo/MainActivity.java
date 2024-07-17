@@ -503,9 +503,7 @@ public class MainActivity extends Activity {
         Log.d(TAG, "Flash test : +++++++ onPause()");
         if(initFlag) {
             mNativeJNI.native_is_handwriting_enable(false);
-            mNativeJNI.native_exit();
-            mView.clear();
-            initFlag = false;
+            mNativeJNI.native_clear();
         }
         super.onPause();
     }
@@ -519,7 +517,10 @@ public class MainActivity extends Activity {
             mHandler = null;
         }
         unregisterReceiver(mBatInfoReceiver);
+        mView.clear();
+        mNativeJNI.native_exit();
         mView.destoryView();
+        initFlag = false;
         super.onDestroy();
     }
 
