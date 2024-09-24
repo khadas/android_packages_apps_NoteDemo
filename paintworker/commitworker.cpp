@@ -141,6 +141,8 @@ int CommitWorker::rgb888_to_color_eink_by_rkcfa(Rect *rect)
 	rkcfa_para.nPrevWidStride = ebc_buf_info.width;
 	rkcfa_para.nPrevHgtStride = ebc_buf_info.height;
 	rkcfa_para.eAlgoType = RKCFA_TYPE_A2;  // CFA algorithm type
+	rkcfa_para.nA2CompLevel = 64;
+	rkcfa_para.nA2AlgoType = 1;
 	rkcfa_para.sRoiInfo.bEnableRoi = 1;
 	rkcfa_para.sRoiInfo.x = rect->left;
 	rkcfa_para.sRoiInfo.y = rect->top;

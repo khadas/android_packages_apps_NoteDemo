@@ -16,7 +16,7 @@
 //
 //////////////////////////////////////////////////////////////////////////
 //
-// Last update on 2024-07-16 for SDK version v0.5.2
+// Last update on 2024-09-19 for SDK version v0.7.0
 
 #ifndef _RKCFA_API_H_
 #define _RKCFA_API_H_
@@ -40,7 +40,7 @@ typedef enum _rkcfa_platform
 {
     /* grayscale screen */
     RKCFA_PLAT_COMMON   = 0,  /* grayscale */
-    /* corlor screen */
+    /* color screen */
     RKCFA_PLAT_EC060KC1 = 1,    /* OK */
     RKCFA_PLAT_EC060KH3 = 2,    /* TBD */
     RKCFA_PLAT_EC060KH4 = 3,    /* TBD */
@@ -126,7 +126,13 @@ typedef struct _rkcfa_proc_params
 
     // ROI info
     rkcfa_roi       sRoiInfo;           // the ROI info
+
+    // other configs
     uint32_t        bForceRunWithCpu;   // flag to force run with CPU (please enbale this flag when the ROI area is small)
+
+    uint32_t        bDeFalseColor4Gray; // remove falsecolor effect when showing gray image on color screen
+    uint32_t        nA2CompLevel;       // compensation level for A2 type, range: [0, 128], default: 64
+    uint32_t        nA2AlgoType;        // range: [0, 4], default: 0 (0-ED, 1-EC, 4-OD)
 
     uint32_t        aReserved[8];       // reserved data, for future use
 } rkcfa_proc_params;
