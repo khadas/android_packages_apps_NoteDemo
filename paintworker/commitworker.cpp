@@ -149,7 +149,7 @@ int CommitWorker::rgb888_to_color_eink_by_rkcfa(Rect *rect)
 	rkcfa_para.sRoiInfo.w = rect->right - rect->left;
 	rkcfa_para.sRoiInfo.h = rect->bottom - rect->top;
     rkcfa_para.bForceRunWithCpu = 1;
-    dump();
+    //dump();
 	ret = rkcfa_proc(rkcfa_ctx, &rkcfa_para);
 	if (ret) {
 		ALOGE("%s: rkcfa_proc failed!!!!", __FUNCTION__);
@@ -573,6 +573,7 @@ void CommitWorker::dump(void)
 
 void CommitWorker::setOverlayEnable(bool isOverlayEnable)
 {
+    return;
     if(isOverlayEnable) {
         if(ioctl(ebc_fd, EBC_ENABLE_OVERLAY, NULL) != 0) {
             ALOGE("setOverlayEnable true failed\n");
