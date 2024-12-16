@@ -16,7 +16,7 @@
 //
 //////////////////////////////////////////////////////////////////////////
 //
-// Last update on 2024-09-19 for SDK version v0.7.0
+// Last update on 2024-11-08 for SDK version v0.8.0
 
 #ifndef _RKCFA_API_H_
 #define _RKCFA_API_H_
@@ -40,7 +40,7 @@ typedef enum _rkcfa_platform
 {
     /* grayscale screen */
     RKCFA_PLAT_COMMON   = 0,  /* grayscale */
-    /* color screen */
+    /* color screens */
     RKCFA_PLAT_EC060KC1 = 1,    /* OK */
     RKCFA_PLAT_EC060KH3 = 2,    /* TBD */
     RKCFA_PLAT_EC060KH4 = 3,    /* TBD */
@@ -49,6 +49,8 @@ typedef enum _rkcfa_platform
     RKCFA_PLAT_EC078KH6 = 6,    /* OK */
     RKCFA_PLAT_EC103KH3 = 7,    /* OK */
     RKCFA_PLAT_ED060KH6 = 8,    /* TBD */
+    RKCFA_PLAT_OPM103E5 = 9,    /* OK */
+    RKCFA_PLAT_MAX              /* DO NOT USE THIS ITEM! */
 } rkcfa_platform;
 
 /* the CFA types */
@@ -57,7 +59,7 @@ typedef enum _rkcfa_type
     RKCFA_TYPE_DEFAULT  = 0x00, /* default */
     RKCFA_TYPE_REGAL    = 0x01, /* regal mode */
     RKCFA_TYPE_A2       = 0x02, /* video halftoning */
-    RKCFA_TYPE_DU       = 0x04, /* reserved */
+    RKCFA_TYPE_DU       = 0x04, /* reserved, unsupported */
 } rkcfa_type;
 
 /* the input image format */
@@ -74,6 +76,7 @@ typedef enum _rkcfa_img_fmt {
     // RESERVED_TYPE_9 = 9,     /* reserved */
     RKCFA_FMT_GRAY     = 10,    /* 8bit grayscale */
     RKCFA_FMT_PATTERN  = 11,    /* 8bit pattern color */
+    RKCFA_FMT_MAX               /* DO NOT USE THIS ITEM! */
 } rkcfa_img_fmt;
 
 /* the ROI info */
@@ -132,7 +135,8 @@ typedef struct _rkcfa_proc_params
 
     uint32_t        bDeFalseColor4Gray; // remove falsecolor effect when showing gray image on color screen
     uint32_t        nA2CompLevel;       // compensation level for A2 type, range: [0, 128], default: 64
-    uint32_t        nA2AlgoType;        // range: [0, 4], default: 0 (0-ED, 1-EC, 4-OD)
+    uint32_t        nA2AlgoType;        // range: [0, 4], default: 1 (0-ED, 1-EC, 4-OD)
+    uint32_t        nSharpenGain;       // sharpen gain, range: [0, 128], default: 64
 
     uint32_t        aReserved[8];       // reserved data, for future use
 } rkcfa_proc_params;
