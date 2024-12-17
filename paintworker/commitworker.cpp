@@ -334,6 +334,7 @@ int CommitWorker::Init()
 		rkcfa_para.nContrastGain = 64;  // contrast gain,   range: [0, 128], default: 64
 		rkcfa_para.nSaturationGain = 64;  // saturation gain, range: [0, 128], default: 64
 		rkcfa_para.nLuminanceGain = 64;  // luminance gain,  range: [0, 128], default: 64
+		rkcfa_para.nSharpenGain = 64; // sharpen gain,  range: [0, 128], default: 64
         rkcfa_para.bForceRunWithCpu = 1;
 	} else {
 		rkcfa_para.ePlatform = RKCFA_PLAT_COMMON;  // target hardware platform
@@ -350,6 +351,7 @@ int CommitWorker::Init()
 		rkcfa_para.nContrastGain = 64;  // contrast gain,   range: [0, 128], default: 64
 		rkcfa_para.nSaturationGain = 64;  // saturation gain, range: [0, 128], default: 64
 		rkcfa_para.nLuminanceGain = 64;  // luminance gain,  range: [0, 128], default: 64
+		rkcfa_para.nSharpenGain = 64; // sharpen gain,  range: [0, 128], default: 64
         rkcfa_para.bForceRunWithCpu = 1;
 	}
 
@@ -594,4 +596,3 @@ void CommitWorker::setIsSyncBitmap(bool isSyncBitmap)
 {
     mIsSyncBitmap = isSyncBitmap;
 }
-
