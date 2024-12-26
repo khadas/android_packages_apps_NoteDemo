@@ -1,0 +1,42 @@
+cc_library_shared {
+    name: "libpaintworker",
+    include_dirs: [
+        "system/core/include/utils",
+        "frameworks/base/core/jni/include",
+        "external/skia/src/core",
+        "external/libjpeg-turbo",
+        "external/libpng",
+    ],
+    srcs: [
+        "wenote_jni.cpp",
+        "getevent.cpp",
+        "commitworker.cpp",
+        "paintworker.cpp",
+        "main.cpp",
+        "worker.cpp",
+    ],
+    shared_libs: [
+        "libjnigraphics",
+        "libjpeg",
+        "libpng",
+        "libcutils",
+        "libandroidfw",
+        "libutils",
+        "libbinder",
+        "libui",
+        "libskia",
+        "libgui",
+        "liblog",
+        "librkcfa_cpu",
+    ],
+    cflags: [
+        "-O2",
+        "-g",
+        "-W",
+        "-Wall",
+        "-Wno-unused-parameter",
+        "-Wno-unused-variable",
+        "-Wno-constant-conversion",
+        "-Wno-sign-compare",
+    ]
+}

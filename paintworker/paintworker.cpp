@@ -81,8 +81,10 @@ static SkCanvas *canvas;
 static SkPaint mPaint;
 static SkPaint mEraserPaint;
 
-static float XScale = XSCALE;
-static float YScale = YSCALE;
+static int Rotation = 0;
+
+static float XScale = 1.0;
+static float YScale = 1.0;
 
 static float mXScale = 0.999;//depend on device
 static float mYScale = 0.998;
@@ -109,10 +111,25 @@ static struct ebc_buf_info_t ebc_buf_info;
 PaintWorker::PaintWorker()
     : Worker("PaintWorker", HAL_PRIORITY_URGENT_DISPLAY)
 {
+    char value[PROPERTY_VALUE_MAX];
+    property_get("ro.surface_flinger.primary_display_orientation", value, "0");
+    if (strcmp(value, "ORIENTATION_270") == 0) {
+        Rotation = 270;
+    } else if (strcmp(value, "ORIENTATION_180") == 0) {
+        Rotation = 180;
+    } else if (strcmp(value, "ORIENTATION_90") == 0) {
+        Rotation = 90;
+    } else {
+        Rotation = 0;
+    }
+    property_get("sys.ebook.pen_xscale", value, "1.0");
+    XScale = atof(value);
+    property_get("sys.ebook.pen_yscale", value, "1.0");
+    YScale = atof(value);
     fprintf(stderr, "new PaintWorker\n");
-    ALOGD("PEN_XSCALE = %f", XSCALE);
-    ALOGD("PEN_YSCALE = %f", YSCALE);
-    ALOGD("ROTATION = %d", ROTATION);
+    ALOGD("PEN_XSCALE = %f", XScale);
+    ALOGD("PEN_YSCALE = %f", YScale);
+    ALOGD("ROTATION = %d", Rotation);
 }
 PaintWorker::~PaintWorker()
 {
@@ -182,7 +199,7 @@ int PaintWorker::Init(int left, int top, int right, int bottom, bool isFilterFix
     canvas = new SkCanvas(bitmap);
     if(NULL != canvas )
         ALOGD("canvas exist\n");
-    if (ROTATION == 90 || ROTATION == 270) {
+    if (Rotation == 90 || Rotation == 270) {
         //左上角坐标
         win_x1 = top;
         win_y1 = left;
@@ -595,13 +612,13 @@ void PaintWorker::Up(int x, int y)
     point.strokesEnable = isStrokesEnable;
     mPathList.push_back(point);
     mNoteList.push_back(mPathList);*/
-    if (ROTATION == 90) {
+    if (Rotation == 90) {
         sendWritingDataToJava(lastY, ebc_buf_info.width - lastX, y, ebc_buf_info.width - x, m_pressed_value, PEN_BLACK_COLOR, PEN_WIDTH,
                           ACTION_UP, isEraserEnable, isStrokesEnable);
-    } else if (ROTATION == 180) {
+    } else if (Rotation == 180) {
         sendWritingDataToJava(ebc_buf_info.width - lastX, ebc_buf_info.height - lastY, ebc_buf_info.width - x, ebc_buf_info.height - y, m_pressed_value, PEN_BLACK_COLOR, PEN_WIDTH,
                           ACTION_UP, isEraserEnable, isStrokesEnable);
-    } else if (ROTATION == 270) {
+    } else if (Rotation == 270) {
         sendWritingDataToJava(ebc_buf_info.height - lastY, lastX, ebc_buf_info.height - y, x, m_pressed_value, PEN_BLACK_COLOR, PEN_WIDTH,
                           ACTION_UP, isEraserEnable, isStrokesEnable);
     } else {
@@ -651,13 +668,13 @@ void PaintWorker::Move(int x, int y)
     mPathList.push_back(point);*/
     //ALOGD("---point.penColor=%d \n", point.penColor);
 
-    if (ROTATION == 90) {
+    if (Rotation == 90) {
         sendWritingDataToJava(lastY, ebc_buf_info.width - lastX, y, ebc_buf_info.width - x, m_pressed_value, pen_color,
                           pen_width, ACTION_MOVE, isEraserEnable, isStrokesEnable);
-    } else if (ROTATION == 180) {
+    } else if (Rotation == 180) {
         sendWritingDataToJava(ebc_buf_info.width - lastX, ebc_buf_info.height - lastY, ebc_buf_info.width - x, ebc_buf_info.height - y, m_pressed_value, pen_color,
                           pen_width, ACTION_MOVE, isEraserEnable, isStrokesEnable);
-    } else if (ROTATION == 270) {
+    } else if (Rotation == 270) {
         sendWritingDataToJava(ebc_buf_info.height - lastY, lastX, ebc_buf_info.height - y, x, m_pressed_value, pen_color,
                           pen_width, ACTION_MOVE, isEraserEnable, isStrokesEnable);
     } else {
@@ -681,13 +698,13 @@ void PaintWorker::Out(int x, int y)
     point.strokesEnable = isStrokesEnable;
     mPathList.push_back(point);
     mNoteList.push_back(mPathList);*/
-    if (ROTATION == 90) {
+    if (Rotation == 90) {
         sendWritingDataToJava(lastY, ebc_buf_info.width - lastX, y, ebc_buf_info.width - x, m_pressed_value, PEN_BLACK_COLOR, PEN_WIDTH,
                           ACTION_OUT, isEraserEnable, isStrokesEnable);
-    } else if (ROTATION == 180) {
+    } else if (Rotation == 180) {
         sendWritingDataToJava(ebc_buf_info.width - lastX, ebc_buf_info.height - lastY, ebc_buf_info.width - x, ebc_buf_info.height - y, m_pressed_value, PEN_BLACK_COLOR, PEN_WIDTH,
                           ACTION_OUT, isEraserEnable, isStrokesEnable);
-    } else if (ROTATION == 270) {
+    } else if (Rotation == 270) {
         sendWritingDataToJava(ebc_buf_info.height - lastY, lastX, ebc_buf_info.height - y, x, m_pressed_value, PEN_BLACK_COLOR, PEN_WIDTH,
                           ACTION_OUT, isEraserEnable, isStrokesEnable);
     } else {
