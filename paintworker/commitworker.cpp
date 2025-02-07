@@ -304,7 +304,7 @@ int CommitWorker::Init()
     if (ebc_buf_format == EBC_Y4)
         memset(gray16_buffer, 0xff, ebc_buf_info.width * ebc_buf_info.height >> 1);
     else
-        memset(gray16_buffer, 0xff, ebc_buf_info.width * ebc_buf_info.height);
+        memset(gray16_buffer, 0xf0, ebc_buf_info.width * ebc_buf_info.height);
     ALOGD("width:%d,height:%d", ebc_buf_info.width, ebc_buf_info.height);
     setOverlayEnable(true);
 
