@@ -16,7 +16,7 @@
 //
 //////////////////////////////////////////////////////////////////////////
 //
-// Last update on 2024-11-08 for SDK version v0.8.0
+// Last update on 2025-01-24 for SDK version v0.8.2
 
 #ifndef _RKCFA_API_H_
 #define _RKCFA_API_H_
@@ -41,15 +41,16 @@ typedef enum _rkcfa_platform
     /* grayscale screen */
     RKCFA_PLAT_COMMON   = 0,  /* grayscale */
     /* color screens */
-    RKCFA_PLAT_EC060KC1 = 1,    /* OK */
-    RKCFA_PLAT_EC060KH3 = 2,    /* TBD */
-    RKCFA_PLAT_EC060KH4 = 3,    /* TBD */
-    RKCFA_PLAT_EC070KC1 = 4,    /* OK */
-    RKCFA_PLAT_EC078KH3 = 5,    /* TBD */
-    RKCFA_PLAT_EC078KH6 = 6,    /* OK */
-    RKCFA_PLAT_EC103KH3 = 7,    /* OK */
+    RKCFA_PLAT_EC060KC1 = 1,    /* OK, 3x3 rgb pattern */
+    RKCFA_PLAT_EC060KH3 = 2,    /* TBD, 2x6 rgb pattern */
+    RKCFA_PLAT_EC060KH4 = 3,    /* TBD, 2x6 rgb pattern */
+    RKCFA_PLAT_EC070KC1 = 4,    /* OK, 3x3 rgb pattern */
+    RKCFA_PLAT_EC078KH3 = 5,    /* OK, 2x6 rgb pattern */
+    RKCFA_PLAT_EC078KH6 = 6,    /* OK, 3x3 rgb pattern */
+    RKCFA_PLAT_EC103KH3 = 7,    /* OK, 3x3 rgb pattern */
     RKCFA_PLAT_ED060KH6 = 8,    /* TBD */
-    RKCFA_PLAT_OPM103E5 = 9,    /* OK */
+    RKCFA_PLAT_OPM103E5 = 9,    /* OK, 2x2 rgbw pattern */
+    RKCFA_PLAT_OPM133C1 = 10,   /* OK, 2x2 rgbw pattern */
     RKCFA_PLAT_MAX              /* DO NOT USE THIS ITEM! */
 } rkcfa_platform;
 
@@ -135,7 +136,7 @@ typedef struct _rkcfa_proc_params
 
     uint32_t        bDeFalseColor4Gray; // remove falsecolor effect when showing gray image on color screen
     uint32_t        nA2CompLevel;       // compensation level for A2 type, range: [0, 128], default: 64
-    uint32_t        nA2AlgoType;        // range: [0, 4], default: 1 (0-ED, 1-EC, 4-OD)
+    uint32_t        nA2AlgoType;        // range: {[0,1], [10,11] [20,24]} default: 0 (0-default EC, 1-variant EC, 20~24-OD)
     uint32_t        nSharpenGain;       // sharpen gain, range: [0, 128], default: 64
 
     uint32_t        aReserved[8];       // reserved data, for future use
