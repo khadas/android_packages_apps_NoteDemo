@@ -156,14 +156,15 @@ public:
     void set_first_win_info();
     void init_draw_win_info(int x1, int y1, int x2, int y2);
     void setPenWidth(int width);
-    void setPenColor(int color);
+    void setPenColor(unsigned char a, unsigned char r, unsigned char g, unsigned char b);
     void drawBuf(void);
     void clearScreen();
     void dump(void);
     void setOverlayEnable(bool isOverlayEnable);
     void setIsSendBuffer(bool isSendBuffer);
     void setIsSyncBitmap(bool isSyncBitmap);
-    int rgb888_to_color_eink_by_rkcfa(Rect *rect);
+    int rgba8888_to_color_eink(Rect *rect);
+    int set_color_buffer(void);
 protected:
     void Routine() override;
 
@@ -177,12 +178,15 @@ private:
     int last_y = 0;
     bool update_enable = false;
     int pen_width;
-    int pen_color = 0;
+    unsigned int pen_color = 0x00ffffff;
+    unsigned char pen_gray = 0xff;
     int ebc_fd = -1;
     void *rgba_buffer;
     int rgba_fd;
     int *gray16_buffer;
     int gray16_fd = 0;
+    void *color_buffer;
+    void *rgba_buffer_copy;
 
     rkcfa_proc_params rkcfa_para;
     rkcfa_context rkcfa_ctx = 0;

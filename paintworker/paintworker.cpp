@@ -148,7 +148,7 @@ int PaintWorker::Init(int left, int top, int right, int bottom, bool isFilterFix
     ALOGD("Init left:%d,top:%d,right:%d,bottom:%d", left, top, right, bottom);
     pen_width = 4;
     //画笔
-    mPaint.setARGB(255, 0, 0, 0);
+    SetPenColor(PEN_BLACK_COLOR);
     mPaint.setStyle(SkPaint::kStroke_Style);
     mPaint.setAntiAlias(true);
     mPaint.setDither(true);
@@ -177,18 +177,12 @@ int PaintWorker::Init(int left, int top, int right, int bottom, bool isFilterFix
     if(ioctl(fd, EBC_GET_BUFFER_INFO,&ebc_buf_info)!=0) {
         ALOGE("GET_EBC_BUFFER failed\n");
     }
-    if (ebc_buf_info.panel_color) {
-        rgba_buffer = (void *)malloc(ebc_buf_info.width * ebc_buf_info.height * 4);
-        memset(rgba_buffer, 0xff, ebc_buf_info.width * ebc_buf_info.height * 4);
-        bitmap.allocN32Pixels(ebc_buf_info.width, ebc_buf_info.height);
-        bitmap.setPixels((void *)rgba_buffer);
-    } else {
-        rgba_buffer = (void *)malloc(ebc_buf_info.width * ebc_buf_info.height);
-        memset(rgba_buffer, 0xff, ebc_buf_info.width * ebc_buf_info.height);
-        SkImageInfo info;
-        info = SkImageInfo::Make(ebc_buf_info.width, ebc_buf_info.height, kGray_8_SkColorType,  kOpaque_SkAlphaType); //
-        bitmap.installPixels(info, (void *)rgba_buffer, ebc_buf_info.width);
-    }
+
+    rgba_buffer = (void *)malloc(ebc_buf_info.width * ebc_buf_info.height * 4);
+    for (int i = 0; i < ebc_buf_info.height * ebc_buf_info.width; i++)
+        ((unsigned int *)rgba_buffer)[i] = 0x00ffffff;
+    bitmap.allocN32Pixels(ebc_buf_info.width, ebc_buf_info.height);
+    bitmap.setPixels((void *)rgba_buffer);
 
     close(fd);
 
@@ -475,19 +469,19 @@ void PaintWorker::SetPenColor(int color)
     this->pen_color = color;
     if (color == PEN_BLACK_COLOR) {
         mPaint.setARGB(255, 0, 0, 0);
-        commitWorker.setPenColor(PEN_BLACK_COLOR);
+        commitWorker.setPenColor(255, 0, 0, 0);
     } else if (color == PEN_BLUE_COLOR) {
         mPaint.setARGB(255, 0, 0, 255);
-        commitWorker.setPenColor(PEN_BLUE_COLOR);
+        commitWorker.setPenColor(255, 0, 0, 255);
     } else if (color == PEN_GREEN_COLOR) {
         mPaint.setARGB(255, 0, 255, 0);
-        commitWorker.setPenColor(PEN_GREEN_COLOR);
+        commitWorker.setPenColor(255, 0, 255, 0);
     } else if (color == PEN_RED_COLOR) {
         mPaint.setARGB(255, 255, 0, 0);
-        commitWorker.setPenColor(PEN_RED_COLOR);
+        commitWorker.setPenColor(255, 255, 0, 0);
     } else if (color == PEN_WHITE_COLOR) {
-        mPaint.setARGB(255, 0xe0, 0xe0, 0xe0);
-        commitWorker.setPenColor(PEN_WHITE_COLOR);
+        mPaint.setARGB(255, 255, 255, 255);
+        commitWorker.setPenColor(255, 255, 255, 255);
     }
 }
 
