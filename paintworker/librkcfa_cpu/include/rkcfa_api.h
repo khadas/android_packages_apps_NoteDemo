@@ -16,7 +16,7 @@
 //
 //////////////////////////////////////////////////////////////////////////
 //
-// Last update on 2025-01-24 for SDK version v0.8.2
+// Last update on 2025-04-30 for SDK version v0.11.0
 
 #ifndef _RKCFA_API_H_
 #define _RKCFA_API_H_
@@ -30,7 +30,7 @@
 extern "C" {
 #endif
 
-#define RKCFA_FLAG_MANUL_PREV_FRAME_INFO     0x10   /* the previous frame info is manually provided */
+// #define RKCFA_FLAG_MANUL_PREV_FRAME_INFO     0x10   /* the previous frame info is manually provided */
 
 /* forward declaration */
 typedef void *rkcfa_context;
@@ -39,7 +39,8 @@ typedef void *rkcfa_context;
 typedef enum _rkcfa_platform
 {
     /* grayscale screen */
-    RKCFA_PLAT_COMMON   = 0,  /* grayscale */
+    RKCFA_PLAT_COMMON   = 0,    /* grayscale */
+    RKCFA_PLAT_ED060KH6 = 0,    /* use 'RKCFA_PLAT_COMMON' instead */
     /* color screens */
     RKCFA_PLAT_EC060KC1 = 1,    /* OK, 3x3 rgb pattern */
     RKCFA_PLAT_EC060KH3 = 2,    /* TBD, 2x6 rgb pattern */
@@ -48,7 +49,7 @@ typedef enum _rkcfa_platform
     RKCFA_PLAT_EC078KH3 = 5,    /* OK, 2x6 rgb pattern */
     RKCFA_PLAT_EC078KH6 = 6,    /* OK, 3x3 rgb pattern */
     RKCFA_PLAT_EC103KH3 = 7,    /* OK, 3x3 rgb pattern */
-    RKCFA_PLAT_ED060KH6 = 8,    /* TBD */
+    RKCFA_PLAT_RESERVED = 8,    /* reserved */
     RKCFA_PLAT_OPM103E5 = 9,    /* OK, 2x2 rgbw pattern */
     RKCFA_PLAT_OPM133C1 = 10,   /* OK, 2x2 rgbw pattern */
     RKCFA_PLAT_MAX              /* DO NOT USE THIS ITEM! */
@@ -96,90 +97,128 @@ typedef struct _rkcfa_roi
 typedef struct _rkcfa_proc_params
 {
     // buffer info
-    uint32_t        nFrameIdx;      // the frame index
-    uint32_t        nImgWid;        // unit: pixel
-    uint32_t        nImgHgt;        // unit: pixel
-    uint32_t        nSrcWidStride;  // unit: byte
-    uint32_t        nSrcHgtStride;  // unit: pixel
-    uint32_t        nDstWidStride;  // unit: byte
-    uint32_t        nDstHgtStride;  // unit: pixel
-    uint8_t        *pSrcBuffer;     // the virtual address of the input  buffer
-    uint8_t        *pDstBuffer;     // the virtual address of the output buffer
-    int32_t         nSrcBufFd;      // for hardware input buffer
-    int32_t         nDstBufFd;      // for hardware output buffer
-    int32_t         nSrcBufFdIdx;   // for hardware input buffer
-    int32_t         nDstBufFdIdx;   // for hardware output buffer
+    uint32_t        nFrameIdx;          // the current input/output/c2p buffer frame index
+    uint32_t        nImgWid;            // unit: pixel
+    uint32_t        nImgHgt;            // unit: pixel
+    uint32_t        nSrcWidStride;      // unit: byte
+    uint32_t        nSrcHgtStride;      // unit: pixel
+    uint32_t        nDstWidStride;      // unit: byte
+    uint32_t        nDstHgtStride;      // unit: pixel
+    uint8_t        *pSrcBuffer;         // the virtual address of the input  buffer
+    uint8_t        *pDstBuffer;         // the virtual address of the output buffer
+    int32_t         nSrcBufFd;          // the file descriptor for hardware input buffer
+    int32_t         nDstBufFd;          // the file descriptor for hardware output buffer
+    int32_t         nSrcBufFdIdx;       // the buffer index (unique identifier) for hardware input buffer
+    int32_t         nDstBufFdIdx;       // the buffer index (unique identifier) for hardware output buffer
 
     // type & flags
-    rkcfa_platform  ePlatform;      // target hardware platform
-    rkcfa_type      eAlgoType;      // CFA algorithm type
-    rkcfa_img_fmt   eImgFormat;     // input image format, one of the RGB family
-    uint32_t        bDither;        // with dither ON or OFF, only valid when rkcfa_type is DEFAULT or REGAL
-    uint32_t        nColorDepth;    // color depth,     range: [0, 128], default: 64
-    uint32_t        nContrastGain;  // contrast gain,   range: [0, 128], default: 64
-    uint32_t        nSaturationGain;// saturation gain, range: [0, 128], default: 64
-    uint32_t        nLuminanceGain; // luminance gain,  range: [0, 128], default: 64
+    rkcfa_platform  ePlatform;          // target hardware platform
+    rkcfa_type      eAlgoType;          // CFA algorithm type
+    rkcfa_img_fmt   eImgFormat;         // input image format, one of the RGB family
+    uint32_t        bDither;            // with dither ON or OFF, only valid when rkcfa_type is DEFAULT or REGAL
+    uint32_t        nColorDepth;        // DEPRECATED, use 'nStretchBlack' & 'nStretchWhite' instead
+    uint32_t        nContrastGain;      // contrast gain,   range: [0, 128], default: 64
+    uint32_t        nSaturationGain;    // saturation gain, range: [0, 128], default: 64
+    uint32_t        nLuminanceGain;     // luminance gain,  range: [0, 128], default: 64
 
-    // previous output buffer info
-    uint8_t        *pPrevBuffer;    // the virtual address of the previous output buffer
-    int32_t         nPrevBufFd;     // for hardware previous output buffer
-    int32_t         nPrevBufFdIdx;  // for hardware previous output buffer
-    uint32_t        nPrevWidStride; // unit: byte
-    uint32_t        nPrevHgtStride; // unit: pixel
-    uint32_t        nPrevFrameIdx;  // the previous frame index
+    // previous output buffer to read (8bit single channel, only 4/5bit valid, used in frame-drop mechanism)
+    uint8_t        *pPrevBuffer;        // virtual address
+    int32_t         nPrevBufFd;         // file descriptor
+    int32_t         nPrevBufFdIdx;      // buffer index (unique identifier)
+    uint32_t        nPrevWidStride;     // unit: byte
+    uint32_t        nPrevHgtStride;     // unit: pixel
+    uint32_t        nPrevFrameIdx;      // the previous output/c2p buffer frame index
 
     // ROI info
     rkcfa_roi       sRoiInfo;           // the ROI info
 
     // other configs
     uint32_t        bForceRunWithCpu;   // flag to force run with CPU (please enbale this flag when the ROI area is small)
-
     uint32_t        bDeFalseColor4Gray; // remove falsecolor effect when showing gray image on color screen
     uint32_t        nA2CompLevel;       // compensation level for A2 type, range: [0, 128], default: 64
-    uint32_t        nA2AlgoType;        // range: {[0,1], [10,11] [20,24]} default: 0 (0-default EC, 1-variant EC, 20~24-OD)
-    uint32_t        nSharpenGain;       // sharpen gain, range: [0, 128], default: 64
+    uint32_t        nA2AlgoType;        // range: {[0,2], [10,12] [20,24]} default: 2
+    uint32_t        nSharpenGain;       // sharpen gain, range: [0, 128], default: 0
+
+    /* new in v0.9.0 */
+    // previous c2p pattern buffer to read (8bit single channel, used in frame-drop mechanism)
+    uint8_t        *pPrevC2pBuffer;     // virtual address
+    int32_t         nPrevC2pBufFd;      // file descriptor
+    int32_t         nPrevC2pBufFdIdx;   // buffer index (unique identifier)
+    uint32_t        nPrevC2pWidStride;  // unit: byte
+    uint32_t        nPrevC2pHgtStride;  // unit: pixel
+
+    // current c2p pattern buffer to write (8bit single channel, used in frame-drop mechanism)
+    uint8_t        *pCurrC2pBuffer;     // virtual address
+    int32_t         nCurrC2pBufFd;      // file descriptor
+    int32_t         nCurrC2pBufFdIdx;   // buffer index (unique identifier)
+    uint32_t        nCurrC2pWidStride;  // unit: byte
+    uint32_t        nCurrC2pHgtStride;  // unit: pixel
+
+    /* new in v0.10.0 */
+    uint32_t        bA2Modulate;        // switch modulate ON or OFF for A2 type, default: 1
+    uint32_t        nStretchBlack;      // stretch black level, range: [0, 127], default: 0
+    uint32_t        nStretchWhite;      // stretch white level, range: [128, 255], default: 255
+
+    /* new in v0.11.0 */
+    uint32_t        nRegalType;         // regal type, range: [0,1], default: 1
 
     uint32_t        aReserved[8];       // reserved data, for future use
 } rkcfa_proc_params;
 
 /**
- * @Function: rkcfa_init()
- * @Descrptn: rkcfa_context initialization, create a rkcfa_context instance.
- * @Params:
+ * @function: rkcfa_init()
+ * @descrptn: rkcfa_context initialization, create a rkcfa_context instance.
+ * @params:
  *      rkcfa_context *pCtxPtr - a pointer of the pq handle of context
  *      flag - not used yet, reserved for future use
- * @Return: error code, 0 indicates everything is ok.
+ * @return: error code, 0 indicates everything is ok.
  */
 int rkcfa_init(rkcfa_context *pCtxPtr, int flag = 0);
 
 /**
- * @Function: rkcfa_proc()
- * @Descrptn: call a rkcfa_context instance to execute RKCFA
- * @Params:
+ * @function: rkcfa_proc()
+ * @descrptn: call a rkcfa_context instance to execute RKCFA
+ * @params:
  *      rkcfa_context ctx - the pq handle of context
  *      rkcfa_proc_params *pProcParam - a pointer of the API execution parameters
- * @Return: error code, 0 indicates everything is ok.
+ * @return: error code, 0 indicates everything is ok.
  */
 int rkcfa_proc(rkcfa_context ctx, rkcfa_proc_params *pProcParam);
 
 /**
- * @Function: rkcfa_deinit()
- * @Descrptn: release rkcfa_context resource created by rkcfa_init().
- * @Params:
+ * @function: rkcfa_deinit()
+ * @descrptn: release rkcfa_context resource created by rkcfa_init().
+ * @params:
  *      rkcfa_context ctx - the pq handle of context
- * @Return: error code, 0 indicates everything is ok.
+ * @return: error code, 0 indicates everything is ok.
  */
 int rkcfa_deinit(rkcfa_context ctx);
 
 /**
- * @Function: rkcfa_get_version()
- * @Descrptn: get the SDK verison string, call this function any time.
- * @Params:
+ * @function: rkcfa_get_version()
+ * @descrptn: get the SDK verison string, call this function any time.
+ * @params:
  *      int strLength - the string length, better >= 32
  *      char *pVersionStr - the version string, should not be a NULL pointer!
- * @Return: error code, 0 indicates everything is ok.
+ * @return: error code, 0 indicates everything is ok.
  */
 int rkcfa_get_version(int strLength, char *pVersionStr);
+
+/**
+ * @function: rkcfa_reset_params()
+ * @descrptn: reset the API execution parameters to default values.
+ * @params:
+ *      rkcfa_proc_params *pProcParam - a pointer of the API execution parameters
+ * @return: error code, 0 indicates everything is ok.
+ * @details: default parameter values will be set as blow:
+ *  - set 'bDither' to '1'.
+ *  - set 'nColorDepth/nContrastGain/nSaturationGain/nLuminanceGain/nSharpenGain' to '64/64/64/64/32'.
+ *  - set 'nA2AlgoType/nA2CompLevel/bA2Modulate' to '11/64/1'.
+ *  - set 'nStretchBlack/nStretchWhite' to '0/255'.
+ *  - set 'nRegalType' to '1'.
+ *  - set 'bForceRunWithCpu/bDeFalseColor4Gray' to '0/0'.
+ */
+int rkcfa_reset_params(rkcfa_proc_params *pProcParam);
 
 #ifdef __cplusplus
 }
