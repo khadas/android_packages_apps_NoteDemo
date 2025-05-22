@@ -271,7 +271,7 @@ JNIEXPORT jint JNICALL native_show_draw_point(JNIEnv * env, jobject thiz, jint l
 JNIEXPORT jint JNICALL native_dump(JNIEnv * env, jobject thiz)
 {
     LOGD("Flash test : +++++++++++++ native_dump()");
-    commitWorker->dump();
+    // commitWorker->dump();
     return JNI_OK;
 }
 

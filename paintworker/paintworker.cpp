@@ -148,7 +148,6 @@ int PaintWorker::Init(int left, int top, int right, int bottom, bool isFilterFix
     ALOGD("Init left:%d,top:%d,right:%d,bottom:%d", left, top, right, bottom);
     pen_width = 4;
     //画笔
-    SetPenColor(PEN_BLACK_COLOR);
     mPaint.setStyle(SkPaint::kStroke_Style);
     mPaint.setAntiAlias(true);
     mPaint.setDither(true);
@@ -187,7 +186,7 @@ int PaintWorker::Init(int left, int top, int right, int bottom, bool isFilterFix
     close(fd);
 
     commitWorker.Init();
-
+    SetPenColor(PEN_BLACK_COLOR);
     commitWorker.set_path_buffer(rgba_buffer);
     commitWorker.setPenWidth(PEN_WIDTH);
     canvas = new SkCanvas(bitmap);
@@ -517,7 +516,7 @@ void PaintWorker::Clear()
 
 void PaintWorker::Dump(void)
 {
-    commitWorker.dump();
+    // commitWorker.dump();
 }
 
 list<PointStruct> PaintWorker::GetPathList()

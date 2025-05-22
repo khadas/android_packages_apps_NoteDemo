@@ -47,6 +47,7 @@ int CommitWorker::rgba8888_to_color_eink(Rect *rect)
 {
     int width = ebc_buf_info.width;
     int height = ebc_buf_info.height;
+    int index, map_index;
     struct buffer_record{
         unsigned int rgba;
         unsigned char y;
@@ -54,18 +55,24 @@ int CommitWorker::rgba8888_to_color_eink(Rect *rect)
     vector<buffer_record>old_buffer;
     bool color_find = false;
 
-    for (int i = rect->left; i < rect->right; i++) {
-        for (int j = rect->top; j < rect->bottom; j++) {
-            // if ((((unsigned int *)rgba_buffer)[i + j * width] & 0xff000000) < 0x7f000000)
-            if ((((unsigned int *)rgba_buffer)[i + j * width] & 0xff000000) < 0x9f000000)
+    for (int j = rect->top; j < rect->bottom; j++) {
+        for (int i = rect->left; i < rect->right; i++) {
+            index = i + j * width;
+            if (roi_width == width && roi_height == height)
+                map_index = index;
+            else
+                map_index = (i % roi_width) + (j % roi_height) * width;
+            // if ((((unsigned int *)rgba_buffer)[index] & 0xff000000) < 0x7f000000)
+            if ((((unsigned int *)rgba_buffer)[index] & 0xff000000) < 0x9f000000)
                 continue;
-            if (((unsigned int *)rgba_buffer)[i + j * width] == ((unsigned int *)rgba_buffer_copy)[i + j * width])
+            if (((unsigned int *)rgba_buffer)[index] == ((unsigned int *)rgba_buffer_copy)[index])
                 continue;
-            ((unsigned char *)gray16_buffer)[i + j * width] = ((unsigned char *)color_buffer)[i + j * width];
-            ((unsigned int *)rgba_buffer_copy)[i + j * width] = ((unsigned int *)rgba_buffer)[i + j * width];
+            ((unsigned char *)gray16_buffer)[index] = ((unsigned char *)color_buffer)[map_index];
+            ((unsigned int *)rgba_buffer_copy)[index] = ((unsigned int *)rgba_buffer)[index];
         }
     }
-    dump();
+    dump("rgba", rgba_buffer, width, height, width * height * 4);
+    dump("gray", gray16_buffer, width, height, width * height);
 
     return 0;
 }
@@ -74,48 +81,84 @@ int CommitWorker::set_color_buffer(void)
 {
     int ret = 0;
     unsigned char *rgba_temp;
+    int width = ebc_buf_info.width;
+    int height = ebc_buf_info.height;
+    char default_value[PROPERTY_VALUE_MAX];
+    char value[PROPERTY_VALUE_MAX];
+
+    switch (rkcfa_para.ePlatform) {
+    case RKCFA_PLAT_EC060KC1:
+    case RKCFA_PLAT_EC070KC1:
+    case RKCFA_PLAT_EC078KH6:
+    case RKCFA_PLAT_EC103KH3:
+        pattern_width = 3;
+        pattern_height = 3;
+        break;
+    case RKCFA_PLAT_EC060KH3:
+    case RKCFA_PLAT_EC060KH4:
+    case RKCFA_PLAT_EC078KH3:
+        pattern_width = 2;
+        pattern_height = 6;
+        break;
+    case RKCFA_PLAT_OPM103E5:
+    case RKCFA_PLAT_OPM133C1:
+        pattern_width = 2;
+        pattern_height = 2;
+        break;
+    default:
+        pattern_width = 1;
+        pattern_height = 1;
+        break;
+    }
+
+    snprintf(default_value, sizeof(default_value), "%d", width);
+    property_get("sys.ebook.roi_width", value, default_value);
+    roi_width = atoi(value);
+    roi_width = roi_width == width ? roi_width : roi_width / pattern_width * pattern_width;
+    snprintf(default_value, sizeof(default_value), "%d", height);
+    property_get("sys.ebook.roi_height", value, default_value);
+    roi_height = atoi(value);
+    roi_height = roi_height == height ? roi_height : roi_height / pattern_height * pattern_height;
+    // ALOGD("%s: roi_width=%d, roi_height=%d", __FUNCTION__, roi_width, roi_height);
+
 	if (ebc_buf_info.panel_color)
-        rgba_temp = (unsigned char *)malloc(ebc_buf_info.width * ebc_buf_info.height * 4);
+        rgba_temp = (unsigned char *)malloc(width * height * 4);
     else
-        rgba_temp = (unsigned char *)malloc(ebc_buf_info.width * ebc_buf_info.height * 1);
+        rgba_temp = (unsigned char *)malloc(width * height * 1);
 
     rkcfa_para.pSrcBuffer = (unsigned char *)rgba_temp;
     rkcfa_para.pDstBuffer = (unsigned char *)color_buffer;
     rkcfa_para.eAlgoType = RKCFA_TYPE_A2;  // CFA algorithm type
-    rkcfa_para.nA2CompLevel = 64;
+    rkcfa_para.nA2CompLevel = 0;
     rkcfa_para.nA2AlgoType = 1;
     rkcfa_para.bForceRunWithCpu = 1;
+    rkcfa_para.sRoiInfo.bEnableRoi = 1;
+    rkcfa_para.sRoiInfo.x = 0;
+    rkcfa_para.sRoiInfo.y = 0;
+    rkcfa_para.sRoiInfo.w = roi_width;
+    rkcfa_para.sRoiInfo.h = roi_height;
 
-    // Send a white frame to clear the impact of historical frames on rkcfa
-    for (int i = 0; i < ebc_buf_info.width * ebc_buf_info.height; i++) {
-        if (ebc_buf_info.panel_color)
-            ((unsigned int *)rgba_temp)[i] = 0xffffffff;
-        else
-            rgba_temp[i] = 0xff;
+    for (int h = 0; h < roi_height; h++) {
+        for (int w = 0; w < roi_width; w++) {
+            if (ebc_buf_info.panel_color)
+                ((unsigned int *)rgba_temp)[w + h * width] = pen_color;
+            else
+                rgba_temp[w + h * width] = pen_gray;
+        }
     }
-    dump();
     ret = rkcfa_proc(rkcfa_ctx, &rkcfa_para);
     if (ret) {
         ALOGE("%s: rkcfa_proc failed!!!!", __FUNCTION__);
         goto err;
     }
+    dump("rgba_roi", rgba_temp, width, height, width * height * 4);
+    dump("gray_roi", color_buffer, width, height, width * height);
 
-    for (int i = 0; i < ebc_buf_info.width * ebc_buf_info.height; i++) {
-        if (ebc_buf_info.panel_color)
-            ((unsigned int *)rgba_temp)[i] = pen_color;
-        else
-            rgba_temp[i] = pen_gray;
-    }
-    dump();
-    ret = rkcfa_proc(rkcfa_ctx, &rkcfa_para);
-    if (ret) {
-        ALOGE("%s: rkcfa_proc failed!!!!", __FUNCTION__);
-        goto err;
-    }
-
-    for (int i = 0; i < ebc_buf_info.width * ebc_buf_info.height; i++) {
-        if (((unsigned char *)color_buffer)[i] == 0xf0)
-            ((unsigned char *)color_buffer)[i] = 0xe0;
+    for (int h = 0; h < roi_height; h++) {
+        for (int w = 0; w < roi_width; w++) {
+            if (((unsigned char *)color_buffer)[w + h * width] == 0xf0)
+                ((unsigned char *)color_buffer)[w + h * width] = 0xe0;
+        }
     }
 
 err:
@@ -204,6 +247,11 @@ int CommitWorker::Init()
 	}
 
 	memset(&rkcfa_para, 0, sizeof(rkcfa_para));
+	ret = rkcfa_reset_params(&rkcfa_para);
+	if (ret) {
+		ALOGE("rkcfa_reset_params error, ret = %d\n", ret);
+		return -1;
+	}
 
 	if (ebc_buf_info.panel_color) {
 		rkcfa_para.ePlatform = (rkcfa_platform)ebc_buf_info.panel_color;  // target hardware platform
@@ -430,51 +478,45 @@ void CommitWorker::clearScreen()
 
 }
 
-void CommitWorker::dump(void)
+void CommitWorker::dump(const char *data_type, void *buffer, int width, int height, int size)
 {
-    ALOGD("dump");
+    // ALOGD("dump");
     char value[PROPERTY_VALUE_MAX];
     char data_name[128];
     static int DumpSurfaceCount = 0;
 
     property_get("sys.note.dump", value, "0");
     if (atoi(value)) {
-        // sprintf(data_name, "/data/dump/rgba_%d_%d_%d.bin", ebc_buf_info.width, ebc_buf_info.height, DumpSurfaceCount);
-        sprintf(data_name, "/data/dump/rgba_%d_%d.bin", ebc_buf_info.width, ebc_buf_info.height);
+        sprintf(data_name, "/data/dump/%s_%d_%d_%d.bin", data_type, width, height, DumpSurfaceCount);
+        // sprintf(data_name, "/data/dump/%s_%d_%d.bin", data_type, width, height);
         FILE *file = fopen(data_name, "wb");
-        if(NULL == rgba_buffer)
-            ALOGD("NULL == rgba_buffer");
+        if(NULL == buffer) {
+            ALOGD("NULL == buffer");
+            return;
+        }
         if (file) {
-            if (ebc_buf_info.panel_color)
-                fwrite(rgba_buffer, ebc_buf_info.height * ebc_buf_info.width * 4, 1, file);
-            else
-                fwrite(rgba_buffer, ebc_buf_info.height * ebc_buf_info.width, 1, file);
+            fwrite(buffer, size, 1, file);
+            fflush(file);
             fclose(file);
         }
-        // sprintf(data_name, "/data/dump/gray_%d_%d_%d.bin", ebc_buf_info.width, ebc_buf_info.height, DumpSurfaceCount);
-        sprintf(data_name, "/data/dump/gray_%d_%d.bin", ebc_buf_info.width, ebc_buf_info.height);
-        file = fopen(data_name, "wb+");
-        if (file) {
-            if (ebc_buf_format == EBC_Y4)
-                fwrite(gray16_buffer, ebc_buf_info.height * ebc_buf_info.width >> 1, 1, file);
-            else
-                fwrite(gray16_buffer, ebc_buf_info.height * ebc_buf_info.width, 1, file);
-            fclose(file);
-        }
-	DumpSurfaceCount++;
+	    DumpSurfaceCount++;
     }
 }
 
 void CommitWorker::setOverlayEnable(bool isOverlayEnable)
 {
-    return;
+    // return;
     if(isOverlayEnable) {
         if(ioctl(ebc_fd, EBC_ENABLE_OVERLAY, NULL) != 0) {
             ALOGE("setOverlayEnable true failed\n");
+        } else {
+            ALOGI("setOverlayEnable true success\n");
         }
     } else {
         if(ioctl(ebc_fd, EBC_DISABLE_OVERLAY, NULL) != 0) {
             ALOGE("setOverlayEnable false failed\n");
+        } else {
+            ALOGI("setOverlayEnable false success\n");
         }
     }
 }

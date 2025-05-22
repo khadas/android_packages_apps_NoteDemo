@@ -159,7 +159,7 @@ public:
     void setPenColor(unsigned char a, unsigned char r, unsigned char g, unsigned char b);
     void drawBuf(void);
     void clearScreen();
-    void dump(void);
+    void dump(const char *data_type, void *buffer, int width, int height, int size);
     void setOverlayEnable(bool isOverlayEnable);
     void setIsSendBuffer(bool isSendBuffer);
     void setIsSyncBitmap(bool isSyncBitmap);
@@ -187,6 +187,10 @@ private:
     int gray16_fd = 0;
     void *color_buffer;
     void *rgba_buffer_copy;
+    int pattern_width = 1;
+    int pattern_height = 1;
+    int roi_width;
+    int roi_height;
 
     rkcfa_proc_params rkcfa_para;
     rkcfa_context rkcfa_ctx = 0;
